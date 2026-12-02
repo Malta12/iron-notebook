@@ -372,6 +372,46 @@ body.entrenando::before{background:var(--k,var(--surface))}
 .pl-tot{display:flex;justify-content:space-between;font-size:15px;padding:8px 0;border-top:1px dashed var(--line)}
 .na-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .fld select,.fld input{font-size:15px;font-weight:500;text-transform:none;letter-spacing:0;color:var(--ink)}
+/* Resúmenes */
+.volver{align-self:flex-start;font-size:15px}
+.copia-ia{display:flex;flex-direction:column;gap:6px}
+.copia-ia .btn{width:100%}
+.chips-m{display:flex;flex-wrap:wrap;gap:6px}
+.chip-m{background:var(--chip);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600}
+.rs-ej{background:var(--surface);box-shadow:var(--shadow);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.sec>.rs-ej+.rs-ej{margin-top:2px}
+.rs-h{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.pr-tag{flex:none;background:var(--c2);color:var(--c2o);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;padding:3px 8px;border-radius:999px}
+.rs-sets{display:flex;flex-wrap:wrap;gap:6px}
+.rs-s{background:var(--chip);border-radius:8px;padding:5px 9px;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+.rs-s.tC{background:color-mix(in srgb,var(--c2) 32%,var(--surface))}
+.rs-s.tA{background:color-mix(in srgb,var(--c1) 24%,var(--surface))}
+.rs-c{font-size:13px;color:var(--muted)}
+.rs-c.up{color:var(--ok);font-weight:600}
+.rs-c.down{color:var(--low)}
+#ses-nota{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--surface);color:var(--ink);font:inherit;resize:vertical}
+.sec>.btn{align-self:flex-start}
+.rd-f{display:grid;grid-template-columns:1fr auto;gap:3px 10px;padding:9px 0;border-top:1px solid var(--line)}
+.rd-f>span:first-child{font-weight:600}
+.rd-f>.muted{grid-column:1/-1;font-size:12px}
+.rd-bar{grid-column:1/-1;height:6px;border-radius:3px;background:var(--chip);overflow:hidden}
+.rd-bar i{display:block;height:100%;background:var(--ok)}
+.rd-bar.over i{background:var(--low)}
+.rd-mix{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--chip)}
+.rd-mix i{display:block;height:100%}
+.rd-mix .p,.rd-ley .p{background:var(--c1)}
+.rd-mix .c,.rd-ley .c{background:var(--c2)}
+.rd-mix .g,.rd-ley .g{background:var(--c0)}
+.rd-ley{display:flex;flex-wrap:wrap;gap:12px;font-size:13px}
+.rd-ley span{display:flex;align-items:center;gap:6px}
+.rd-ley i{display:inline-block;width:10px;height:10px;border-radius:3px}
+.rd-com{font-weight:700}
+.rd-tw{overflow-x:auto}
+.rd-t{width:100%;border-collapse:collapse;font-size:13px}
+.rd-t th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700;padding:4px 8px 4px 0}
+.rd-t td{padding:6px 8px 6px 0;border-top:1px solid var(--line)}
+.rd-t td.num,.rd-t th:not(:first-child){text-align:right;white-space:nowrap}
+.rd-ctx{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:5px;font-size:14px}
 /* Cronómetro del entrenamiento */
 .crono{display:flex;flex-direction:column;align-items:flex-end;line-height:1}
 #elapsed{font-family:var(--display);font-size:30px;font-weight:700}
@@ -1136,7 +1176,7 @@ const r1=x=>Math.round(x*10)/10;
 // Valores aproximados cada 100 g: [id, nombre, kcal, proteínas, carbohidratos, grasas, gramos por unidad, unidad]
 const ALIM_BASE=[
  ['pollo_pechuga','Pechuga de pollo cocida',165,31,0,3.6],
- ['pollo_muslo','Pollo con piel (muslo) cocido',230,25,0,14],
+ ['pollo_muslo','Pollo con piel (muslo) cocido',230,23,0,15],
  ['carne_magra','Carne vacuna magra cocida (lomo, nalga, cuadril)',200,30,0,9],
  ['carne_picada','Carne picada común cocida',270,25,0,19],
  ['asado','Asado de tira',330,24,0,26],
@@ -1244,14 +1284,143 @@ const ALIM_BASE=[
  ['vino','Vino',85,0.1,2.6,0,150,'copa'],
  ['fernet','Fernet con coca',75,0,9,0,300,'vaso'],
 ];
-const ALIM={};ALIM_BASE.forEach(([id,n,kcal,p,c,g,ug,un])=>ALIM[id]={id,n,kcal,p,c,g,ug:ug||0,un:un||''});
+// Más alimentos (valores cada 100 g, de tablas de composición; en platos caseros, receta típica)
+const ALIM_MAS=[
+ // Carnes
+ ['matambre','Matambre de carne',290,26,0,20],
+ ['entrana','Entraña',300,24,0,22],
+ ['colita_cuadril','Colita de cuadril',180,30,0,6.5],
+ ['peceto','Peceto',160,30,0,4],
+ ['lomo','Lomo',190,29,0,8],
+ ['nalga','Nalga',170,30,0,5.5],
+ ['osobuco','Osobuco',230,30,0,12],
+ ['higado','Hígado vacuno',175,27,5,5],
+ ['pollo_muslo_sin','Pollo sin piel (pata y muslo) cocido',180,25,0,8.5],
+ ['pollo_alitas','Alitas de pollo',290,27,0,19.5],
+ ['pollo_spiedo','Pollo al spiedo (con piel)',215,27,0,12],
+ ['pollo_frito','Pollo frito rebozado',260,20,9,16],
+ ['nuggets','Nuggets de pollo',280,15,16,17,18,'nugget'],
+ ['hamburguesa_pollo','Medallón de pollo',200,15,8,12,80,'medallón'],
+ ['pavo','Pechuga de pavo',135,30,0,1],
+ ['cerdo_solomillo','Solomillo de cerdo',145,26,0,4],
+ ['cerdo_costilla','Costillitas de cerdo',290,24,0,21],
+ ['mila_soja','Milanesa de soja',230,15,20,10,100,'milanesa'],
+ ['mila_napo','Milanesa napolitana',260,18,12,16,180,'milanesa'],
+ ['mortadela','Mortadela',310,12,3,28,15,'feta'],
+ ['salame','Salame',420,24,2,35,10,'feta'],
+ ['panceta','Panceta',540,37,1.4,42,10,'feta'],
+ // Pescados y mariscos
+ ['atun_aceite','Atún en aceite (escurrido)',198,29,0,8,120,'lata'],
+ ['caballa','Caballa',205,19,0,14],
+ ['sardinas','Sardinas en aceite',208,25,0,11,90,'lata'],
+ ['langostinos','Langostinos',99,24,0.2,0.3],
+ ['tilapia','Tilapia',128,26,0,2.7],
+ ['merluza_rebozada','Merluza rebozada',200,13,14,10],
+ ['surimi','Kanikama (surimi)',99,15,7,0.9,17,'barrita'],
+ // Lácteos y huevos
+ ['leche_semi','Leche parcialmente descremada',47,3.3,4.8,1.6,200,'vaso'],
+ ['yogur_natural','Yogur natural entero',61,3.5,4.7,3.3,190,'pote'],
+ ['yogur_desc','Yogur descremado',40,4,5.5,0.2,190,'pote'],
+ ['queso_port_salut','Queso port salut',290,22,1,22,30,'porción'],
+ ['queso_maquina','Queso de máquina (tybo)',330,26,1,25,20,'feta'],
+ ['queso_parmesano','Queso parmesano',420,38,3.2,28,10,'cucharada'],
+ ['queso_cheddar','Queso cheddar',400,25,1.3,33,20,'feta'],
+ ['queso_untable_light','Queso untable descremado',100,13,4,3.5,15,'cucharada'],
+ ['ricota_desc','Ricota descremada',110,11,4,5],
+ ['crema','Crema de leche',340,2,3,35,15,'cucharada'],
+ ['leche_polvo','Leche en polvo entera',496,26,38,27,25,'cucharada'],
+ ['chocolatada','Leche chocolatada',85,3,12,3,200,'vaso'],
+ // Panificados, cereales y pastas
+ ['pan_hamburguesa','Pan de hamburguesa',270,9,48,4.5,60,'pan'],
+ ['pan_arabe','Pan árabe',275,9,56,1.2,60,'pan'],
+ ['rapiditas','Tortillas de trigo (rapiditas)',300,8,50,7.5,40,'tortilla'],
+ ['bizcochitos','Bizcochitos de grasa',480,8,58,24,8,'bizcochito'],
+ ['pan_tostado','Pan tostado',390,12,72,5.5,10,'tostada'],
+ ['vainillas','Vainillas',390,8,78,5,8,'vainilla'],
+ ['quinoa','Quinoa cocida',120,4.4,21,1.9],
+ ['cuscus','Cuscús cocido',112,3.8,23,0.2],
+ ['fideos_integrales','Fideos integrales cocidos',150,6,30,1.5],
+ ['tapa_empanada','Tapa de empanada',290,7,50,6.5,30,'tapa'],
+ ['prepizza','Prepizza (masa)',250,7.5,48,3],
+ ['ravioles_verdura','Ravioles de verdura',170,7,26,4.5],
+ ['sorrentinos','Sorrentinos de jamón y queso',200,9,26,7],
+ ['lasagna','Lasaña de carne',135,8,12,6],
+ ['canelones','Canelones de verdura con salsa',150,7,13,8],
+ ['tarta_jyq','Tarta de jamón y queso',280,11,22,17,150,'porción'],
+ ['tortilla_papa','Tortilla de papa',150,5,13,9,150,'porción'],
+ ['pastel_papa','Pastel de papa',130,7,11,6.5],
+ ['guiso_lentejas','Guiso de lentejas',110,7,14,3],
+ ['locro','Locro',120,6,13,5],
+ ['arroz_pollo','Arroz con pollo',150,10,17,4.5],
+ ['fideos_tuco','Fideos con tuco',130,4.5,23,2.5],
+ ['fideos_manteca','Fideos con manteca y queso',190,7,30,5],
+ ['sandwich_mila','Sándwich de milanesa',270,14,26,12,250,'sándwich'],
+ ['lomito','Lomito completo',240,14,18,12.5,350,'lomito'],
+ ['pancho','Pancho con pan',260,9,27,13,100,'pancho'],
+ ['tostado','Tostado de jamón y queso',290,13,28,14,120,'tostado'],
+ // Snacks, dulces y postres
+ ['papas_chips','Papas fritas de paquete',536,7,53,34,30,'puñado'],
+ ['pochoclo','Pochoclo dulce',430,5,78,12,30,'puñado'],
+ ['barra_proteica','Barra proteica',350,30,35,10,50,'barra'],
+ ['galletitas_avena','Galletitas de avena',450,7,65,18,12,'galletita'],
+ ['budin','Budín',380,5,55,15,50,'porción'],
+ ['torta_chocolate','Torta de chocolate',370,5,50,17,100,'porción'],
+ ['flan','Flan',130,4,22,3,120,'porción'],
+ ['gelatina','Gelatina',60,1.5,13,0,120,'porción'],
+ ['chocolate_amargo','Chocolate amargo 70 %',600,7.8,46,43,10,'cuadradito'],
+ ['mantecol','Mantecol',560,12,45,37,25,'porción'],
+ ['turron','Turrón de maní',420,8,62,16,25,'turrón'],
+ // Frutas
+ ['mango','Mango',60,0.8,15,0.4],
+ ['sandia','Sandía',30,0.6,7.6,0.2],
+ ['melon','Melón',34,0.8,8.2,0.2],
+ ['arandanos','Arándanos',57,0.7,14.5,0.3],
+ ['ciruela','Ciruela',46,0.7,11.4,0.3,70,'ciruela'],
+ ['cerezas','Cerezas',63,1.1,16,0.2],
+ ['pomelo','Pomelo',42,0.8,10.7,0.1],
+ ['pasas','Pasas de uva',299,3.1,79,0.5,15,'cucharada'],
+ ['datiles','Dátiles',282,2.5,75,0.4,8,'dátil'],
+ // Verduras
+ ['pepino','Pepino',15,0.7,3.6,0.1],
+ ['remolacha','Remolacha',43,1.6,10,0.2],
+ ['arvejas','Arvejas',81,5.4,14.5,0.4],
+ ['chauchas','Chauchas',31,1.8,7,0.2],
+ ['coliflor','Coliflor',25,1.9,5,0.3],
+ ['repollo','Repollo',25,1.3,5.8,0.1],
+ ['champinones','Champiñones',22,3.1,3.3,0.3],
+ ['rucula','Rúcula',25,2.6,3.7,0.7],
+ ['acelga','Acelga cocida',20,1.9,4.1,0.1],
+ ['calabaza','Calabaza',40,1,9,0.5],
+ // Legumbres y vegetales proteicos
+ ['tofu','Tofu',76,8,1.9,4.8],
+ ['hummus','Hummus',166,8,14,9.6,30,'cucharada'],
+ // Salsas y aderezos
+ ['ketchup','Ketchup',112,1.3,26,0.2,15,'cucharada'],
+ ['mostaza','Mostaza',66,4,5.8,3.3,10,'cucharadita'],
+ ['salsa_golf','Salsa golf',450,1,10,45,15,'cucharada'],
+ ['chimichurri','Chimichurri',450,1,4,48,10,'cucharada'],
+ ['tuco','Salsa de tomate (tuco)',50,1.5,8,1.5,100,'porción'],
+ ['aceitunas','Aceitunas',145,1,3.8,15,4,'aceituna'],
+ // Bebidas
+ ['gaseosa_light','Gaseosa light o zero',1,0,0,0,250,'vaso'],
+ ['agua_saborizada','Agua saborizada',20,0,5,0,250,'vaso'],
+ ['isotonica','Bebida isotónica',24,0,6,0,500,'botella'],
+ ['energizante','Bebida energizante',45,0,11,0,250,'lata'],
+ ['licuado','Licuado de banana con leche',75,2.5,13,1.6,300,'vaso'],
+ ['leche_almendras','Bebida de almendras sin azúcar',15,0.5,0.5,1.2,200,'vaso'],
+ ['cafe','Café negro',2,0.3,0,0,150,'taza'],
+ // Suplementos
+ ['caseina','Proteína caseína',370,80,5,1.5,30,'scoop'],
+ ['ganador','Ganador de peso',380,15,72,4,100,'porción'],
+];
+const ALIM={};[...ALIM_BASE,...ALIM_MAS].forEach(([id,n,kcal,p,c,g,ug,un])=>ALIM[id]={id,n,kcal,p,c,g,ug:ug||0,un:un||''});
 function registrarAlim(a){ALIM[a.id]={id:a.id,n:a.n,kcal:+a.kcal||0,p:+a.p||0,c:+a.c||0,g:+a.g||0,ug:+a.ug||0,un:a.ug?'unidad':'',propio:true}}
 const calc=(a,gr)=>{const f=gr/100;return{kcal:Math.round(a.kcal*f),p:r1(a.p*f),c:r1(a.c*f),g:r1(a.g*f)}};
 function buscarAlim(q){
   const pal=norm(q.trim()).split(/\s+/).filter(Boolean);
   if(!pal.length)return Object.values(ALIM).filter(a=>a.propio).slice(0,8);
   return Object.values(ALIM).filter(a=>pal.every(w=>norm(a.n).includes(w)))
-    .sort((a,b)=>norm(a.n).indexOf(pal[0])-norm(b.n).indexOf(pal[0])).slice(0,8);
+    .sort((a,b)=>norm(a.n).indexOf(pal[0])-norm(b.n).indexOf(pal[0])).slice(0,12);
 }
 function alList(){
   const el=$('#al-res');if(!el)return;
@@ -1314,7 +1483,8 @@ function vComida(){
       <div><b class="num">${fmt(r1(t.g))} g</b><span>Grasas${m.g?` · meta ${m.g} g`:''}</span>${barra(t.g,m.g)}</div>
     </div>
     ${n?`<button class="link" data-act="nut-editar">Cambiar plan</button>`:''}
-  </section>`;
+  </section>
+  ${l.length?`<button class="btn ghost full" data-act="dia-ver">Ver resumen detallado del día</button>`:''}`;
   if(n)h+=`<section class="card tips"><h3>Qué ajustar ${dia===hoy?'hoy':'ese día'}</h3><ul>${consejos(t,m).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></section>`;
   h+=vPeso();
   h+=vSumar();
@@ -1329,6 +1499,110 @@ function vComida(){
   if(n)h+=`<p class="muted sm">Los cálculos son estimaciones generales (fórmula de Mifflin-St Jeor y tu nivel de entrenamiento). Si tenés alguna condición de salud, consultá con un nutricionista.</p>`;
   return h+pie()+'</div>';
 }
+// ---------- Resúmenes: entrenamiento y día de comidas ----------
+const fechaLarga=iso=>new Date(iso).toLocaleDateString('es-AR',{weekday:'long',day:'2-digit',month:'2-digit',year:'numeric'});
+const horaDe=iso=>{const d=new Date(iso);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+const volDe=ses=>ses.vol||Math.round(ses.ej.reduce((t,e)=>t+e.sets.reduce((u,s)=>u+(s.kg||0)*s.reps,0),0));
+const efectivas=e=>e.sets.filter(s=>tipo(s)==='E');
+function anteriorDe(id,f){for(const s of S.sesiones){if(s.fecha>=f)continue;const e=s.ej.find(x=>x.id===id&&efectivas(x).length);if(e)return{fecha:s.fecha,e}}return null}
+function mejorAntes(id,f){let b=0;for(const s of S.sesiones)if(s.fecha<f)for(const e of s.ej)if(e.id===id)for(const x of efectivas(e))b=Math.max(b,e1(x.kg||0,x.reps));return b}
+function resumenSes(ses){
+  const ej=ses.ej.map(e=>{
+    const ex=EX[e.id]||{n:e.id,eq:'corporal',m:'Otros',seg:false},ef=efectivas(e),peso=!(ex.seg||ex.eq==='corporal');
+    const ant=anteriorDe(e.id,ses.fecha);let comp='Primera vez que lo registrás';
+    if(ant&&ef.length){
+      const ef0=efectivas(ant.e),kg1=Math.max(...ef.map(s=>s.kg||0)),kg0=Math.max(...ef0.map(s=>s.kg||0));
+      const r1_=ef.reduce((t,s)=>t+s.reps,0),r0=ef0.reduce((t,s)=>t+s.reps,0),cuando=fecha(ant.fecha).slice(0,5);
+      if(peso&&kg1!==kg0)comp=`${kg1>kg0?'▲':'▼'} ${conSigno(kg1-kg0,2)} kg respecto al ${cuando}`;
+      else if(r1_!==r0)comp=`${r1_>r0?'▲':'▼'} ${conSigno(r1_-r0,0)} ${Math.abs(r1_-r0)===1?'repetición':'repeticiones'} en total respecto al ${cuando}`;
+      else comp=`Igual que el ${cuando}`;
+    }
+    const best=peso&&ef.length?Math.max(...ef.map(s=>e1(s.kg||0,s.reps))):0,prev=peso?mejorAntes(e.id,ses.fecha):0;
+    return{e,ex,ef,comp,best,pr:peso&&prev>0&&best>prev+.01};
+  });
+  const musc={};ej.forEach(r=>{if(r.ef.length)musc[r.ex.m]=(musc[r.ex.m]||0)+r.ef.length});
+  return{ej,series:ej.reduce((t,r)=>t+r.ef.length,0),musc:Object.entries(musc).sort((a,b)=>b[1]-a[1]),prs:ej.filter(r=>r.pr)};
+}
+// Contexto personal para que una IA pueda asesorar
+function contextoIA(){
+  const p=S.perfil,n=S.nut,L=[];
+  if(n)L.push(`- ${n.sexo==='h'?'Hombre':'Mujer'}, ${n.edad} años, ${fmt(pesoActual()||n.peso)} kg, ${n.altura} cm.`);
+  if(p)L.push(`- Entreno ${p.dias} días por semana. Objetivo de entrenamiento: ${OBJ[p.objetivo]}. Nivel: ${NIV[p.nivel]}. Entreno en: ${EQT[p.equipo]}.`);
+  if(n){const m=metas();L.push(`- Fase de alimentación: ${FASES[n.fase].t}. Mantenimiento estimado ${fmt(m.tdee)} kcal. Meta diaria: ${fmt(m.kcal)} kcal, ${m.p} g proteínas, ${m.c} g carbohidratos, ${m.g} g grasas.`)}
+  const tr=tendencia();if(tr)L.push(`- Tendencia de peso de las últimas semanas: ${conSigno(tr.kgSem,2)} kg por semana (${conSigno(tr.pct,2)} %).`);
+  return L.length?['Sobre mí:',...L,'']:[];
+}
+function textoSes(ses){
+  const r=resumenSes(ses),L=['Te paso el resumen de un entrenamiento que registré en mi app. Analizalo y decime qué mejorar (cargas, series, repeticiones, descansos o selección de ejercicios).',''];
+  L.push(...contextoIA());
+  L.push(`Entrenamiento: ${ses.nombre}`,`${fechaLarga(ses.fecha)} · ${ses.dur} min · ${r.series} series efectivas · ${fmt(volDe(ses))} kg movidos (peso × reps)`);
+  if(r.musc.length)L.push(`Series efectivas por músculo: ${r.musc.map(([m,k])=>`${m} ${k}`).join(', ')}`);
+  L.push('','Ejercicios (C = calentamiento, A = aproximación; el resto son series efectivas, en kg × repeticiones):');
+  r.ej.forEach(x=>{
+    const rut=S.rutinas.find(q=>q.id===ses.rutinaId)?.ej.find(q=>q.id===x.e.id);
+    L.push(`- ${x.ex.n}${rut?` (plan: ${rut.s} × ${rut.min}–${rut.max}, descanso ${mmss(rut.rest)})`:''}: ${x.e.sets.map(s=>fmtSetT(s,x.ex)).join(' · ')}. ${x.comp}${x.best?`. 1RM estimado ${fmt(Math.round(x.best*10)/10)} kg`:''}${x.pr?'. Récord personal':''}.`);
+  });
+  if(ses.nota)L.push('',`Cómo me sentí: ${ses.nota}`);
+  L.push('','¿Qué me recomendás ajustar para el próximo entrenamiento?');
+  return L.join('\n');
+}
+function copiarViejo(txt){try{const ta=document.createElement('textarea');ta.value=txt;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();const r=document.execCommand('copy');ta.remove();return r}catch{return false}}
+function copiar(txt){
+  const ok=()=>toast('Resumen copiado: pegalo en WhatsApp, notas o donde quieras'),no=()=>copiarViejo(txt)?ok():toast('No pude copiar el resumen en este dispositivo.');
+  try{navigator.clipboard.writeText(txt).then(ok,no)}catch{no()}
+}
+function vSesion(ses,recien){
+  const r=resumenSes(ses);
+  return`<div class="wrap">
+    ${recien?'':`<button class="link volver" data-act="ses-volver">‹ Volver al historial</button>`}
+    <header class="next k${kIdx(ses.rutinaId)}"><div class="deco" aria-hidden="true"></div><p class="eyebrow">${recien?'Entrenamiento guardado':'Resumen del entrenamiento'}</p><p class="summary-big">${esc(ses.nombre)}</p><p class="meta">${esc(fechaLarga(ses.fecha))} · ${horaDe(ses.fecha)} h</p></header>
+    <div class="tiles"><div class="tile"><b class="num">${ses.dur} min</b><span>Duración</span></div><div class="tile"><b class="num">${r.series}</b><span>Series efectivas</span></div><div class="tile"><b class="num">${fmt(volDe(ses))}</b><span>Kilos movidos (peso × reps)</span></div><div class="tile"><b class="num">${r.prs.length}</b><span>Récords</span></div></div>
+    ${r.musc.length?`<section class="sec"><h3>Músculos trabajados <span class="muted sm">(series efectivas)</span></h3><div class="chips-m">${r.musc.map(([m,n])=>`<span class="chip-m">${esc(m)} <b class="num">${n}</b></span>`).join('')}</div></section>`:''}
+    <section class="sec"><h3>Ejercicio por ejercicio</h3>${r.ej.map(x=>`<div class="rs-ej">
+      <div class="rs-h"><b>${esc(x.ex.n)}</b>${x.pr?'<span class="pr-tag">Récord</span>':''}</div>
+      <div class="rs-sets">${x.e.sets.map(s=>`<span class="rs-s t${tipo(s)}">${esc(fmtSetT(s,x.ex))}</span>`).join('')}</div>
+      <p class="rs-c${x.comp.startsWith('▲')?' up':x.comp.startsWith('▼')?' down':''}">${esc(x.comp)}${x.best?` · 1RM estimado ${fmt(Math.round(x.best*10)/10)} kg`:''}</p></div>`).join('')}</section>
+    <section class="sec"><h3>Nota</h3><textarea id="ses-nota" rows="2" maxlength="500" placeholder="¿Cómo te sentiste? Ej: dormí poco, la sentadilla salió pesada">${esc(ses.nota||'')}</textarea><button class="btn ghost sm" data-act="ses-nota" data-id="${ses.id}">Guardar nota</button></section>
+    <div class="copia-ia"><button class="btn primary" data-act="ses-copiar" data-id="${ses.id}">Copiar para consultar a la IA</button><p class="muted sm">Copia el resumen con tu objetivo y tus datos, listo para pegar en ChatGPT, Claude o la IA que uses.</p></div>
+    ${recien?`<button class="btn ghost" data-act="listo">Listo</button>`:''}
+    ${recien?'':S.confirm==='ses-'+ses.id?`<p class="warn">¿Borrar este entrenamiento del historial? No se puede deshacer.</p><div class="row"><button class="btn danger sm" data-act="si" data-k="ses-${ses.id}">Sí, borrar</button><button class="btn ghost sm" data-act="cancel">Cancelar</button></div>`:`<button class="btn ghost sm danger-t" data-act="pedir" data-k="ses-${ses.id}">Borrar entrenamiento</button>`}
+  </div>`;
+}
+function datosDia(){
+  const dia=S.com.dia,l=S.com.cargado===dia?S.com.lista:[],t=sumar(l),m=metas();
+  return{dia,l,t,m,n:S.nut,peso:S.pesos.find(p=>p.dia===dia),entreno:S.sesiones.filter(s=>diaKey(new Date(s.fecha))===dia)};
+}
+function textoDia(){
+  const {dia,l,t,m,n,peso,entreno}=datosDia(),L=['Te paso lo que comí en un día, registrado en mi app con los gramos de cada alimento. Analizalo según mi objetivo y decime qué cambiar.',''];
+  L.push(...contextoIA());
+  L.push(`Día: ${fechaLarga(dia+'T12:00:00')}${entreno.length?` (entrené: ${entreno.map(s=>s.nombre).join(', ')})`:' (sin entrenamiento)'}${peso?`. Peso de ese día: ${fmt(peso.kg)} kg`:''}`);
+  L.push(`Total del día: ${fmt(t.kcal)} kcal${m.kcal?` de ${fmt(m.kcal)}`:''} · proteínas ${fmt(r1(t.p))} g${m.p?` de ${m.p}`:''} · carbohidratos ${fmt(r1(t.c))} g${m.c?` de ${m.c}`:''} · grasas ${fmt(r1(t.g))} g${m.g?` de ${m.g}`:''}`,'');
+  TIPOS_COM.forEach(tp=>{const g=l.filter(c=>c.tipo===tp);if(!g.length)return;const st=sumar(g);
+    L.push(`${tp} (${horaDe(g[0].hora)} h) · ${fmt(st.kcal)} kcal · P ${fmt(r1(st.p))} g · C ${fmt(r1(st.c))} g · G ${fmt(r1(st.g))} g`);
+    g.forEach(c=>(c.items||[]).forEach(i=>L.push(`- ${i.n}${i.porcion?' '+i.porcion:''}: ${fmt(i.kcal||0)} kcal, P ${fmt(r1(i.p||0))} g, C ${fmt(r1(i.c||0))} g, G ${fmt(r1(i.g||0))} g`)));
+    L.push('');
+  });
+  if(!l.length)L.push('No registré comidas ese día.','');
+  L.push('¿Qué me recomendás ajustar (cantidades, alimentos o en qué momento del día comerlos)?');
+  return L.join('\n');
+}
+function vResumenDia(){
+  const {dia,l,t,m,n,peso,entreno}=datosDia(),kP=t.p*4,kC=t.c*4,kG=t.g*9,kT=kP+kC+kG||1,pc=v=>Math.round(v/kT*100);
+  const fila=(nom,v,meta,u)=>`<div class="rd-f"><span>${nom}</span><b class="num">${fmt(r1(v))}${u}</b>${meta?`<span class="muted num">de ${fmt(meta)}${u} · ${Math.round(v/meta*100)} %${v>meta?` · ${fmt(r1(v-meta))}${u} de más`:` · faltan ${fmt(r1(meta-v))}${u}`}</span><div class="rd-bar${v>meta*1.05?' over':''}"><i style="width:${Math.min(100,v/meta*100)}%"></i></div>`:''}</div>`;
+  return`<div class="wrap"><button class="link volver" data-act="dia-volver">‹ Volver a Comida</button>
+    <header class="top"><p class="eyebrow">Resumen del día</p><h1>${dia===diaKey()?'Hoy':esc(diaTxt(dia))}</h1><p class="muted">${esc(fechaLarga(dia+'T12:00:00'))}${n?` · ${FASES[n.fase].t}`:''}</p></header>
+    <section class="card"><h3>Totales contra tu meta</h3>${fila('Calorías',t.kcal,m.kcal,' kcal')}${fila('Proteínas',t.p,m.p,' g')}${fila('Carbohidratos',t.c,m.c,' g')}${fila('Grasas',t.g,m.g,' g')}</section>
+    ${t.kcal?`<section class="card"><h3>De dónde salen las calorías</h3><div class="rd-mix"><i class="p" style="width:${kP/kT*100}%"></i><i class="c" style="width:${kC/kT*100}%"></i><i class="g" style="width:${kG/kT*100}%"></i></div>
+      <div class="rd-ley"><span><i class="p"></i>Proteínas ${pc(kP)} %</span><span><i class="c"></i>Carbohidratos ${pc(kC)} %</span><span><i class="g"></i>Grasas ${pc(kG)} %</span></div></section>`:''}
+    ${TIPOS_COM.map(tp=>{const g=l.filter(c=>c.tipo===tp);if(!g.length)return'';const st=sumar(g);
+      return`<section class="card"><div class="sec-h"><h3>${tp}</h3><span class="num sm">${fmt(st.kcal)} kcal · ${Math.round(st.kcal/(t.kcal||1)*100)} % del día</span></div>
+      ${g.map(c=>`<p class="rd-com">${esc(c.nombre)} <span class="muted sm">${horaDe(c.hora)} h</span></p><div class="rd-tw"><table class="rd-t"><thead><tr><th>Alimento</th><th>Cant.</th><th>kcal</th><th>P</th><th>C</th><th>G</th></tr></thead><tbody>
+        ${(c.items||[]).map(i=>`<tr><td>${esc(i.n)}</td><td class="num">${esc(i.porcion||'')}</td><td class="num">${fmt(i.kcal||0)}</td><td class="num">${fmt(r1(i.p||0))}</td><td class="num">${fmt(r1(i.c||0))}</td><td class="num">${fmt(r1(i.g||0))}</td></tr>`).join('')}
+      </tbody></table></div>`).join('')}</section>`}).join('')||'<p class="muted">No hay comidas cargadas ese día.</p>'}
+    <section class="card"><h3>Contexto del día</h3><ul class="rd-ctx"><li>${entreno.length?`Entrenaste: ${entreno.map(s=>esc(s.nombre)).join(', ')}`:'Sin entrenamiento registrado'}</li><li>${peso?`Peso: ${fmt(peso.kg)} kg`:'Sin peso registrado ese día'}</li></ul>
+      ${n?`<h3>Qué ajustar</h3><ul class="rd-ctx">${consejos(t,m).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}</section>
+    <div class="copia-ia"><button class="btn primary" data-act="dia-copiar">Copiar para consultar a la IA</button><p class="muted sm">Copia todo lo que comiste con gramos y macros, más tu objetivo y tus metas, listo para pegar en la IA que uses.</p></div></div>`;
+}
 function render(){
   const app=$('#app');
   document.body.classList.toggle('entrenando',!!S.activa);
@@ -1336,7 +1610,9 @@ function render(){
   if(S.activa)document.body.classList.add('k'+kIdx(S.activa.rutinaId));
   if(S.cargando)app.innerHTML=`<div class="wrap"><header class="top">${LOGO}<h1>Hoy</h1></header><p class="muted">Cargando tus entrenamientos…</p></div>`;
   else if(S.error)app.innerHTML=`<div class="wrap"><header class="top">${LOGO}<h1>Hoy</h1></header><section class="card"><p>No pude traer tus datos. Revisá la conexión.</p><button class="btn primary" data-act="reintentar">Reintentar</button></section></div>`;
-  else if(S.resumen)app.innerHTML=vResumen();
+  else if(S.resumen)app.innerHTML=vSesion(S.resumen.ses,true);
+  else if(S.tab==='progreso'&&S.verSes&&S.sesiones.some(s=>s.id===S.verSes))app.innerHTML=vSesion(S.sesiones.find(s=>s.id===S.verSes),false);
+  else if(S.tab==='comida'&&S.verDia)app.innerHTML=vResumenDia();
   else if(S.activa)app.innerHTML=vActiva();
   else app.innerHTML=({hoy:vHoy,plan:vPlan,comida:vComida,progreso:vProgreso}[S.tab]||vHoy)();
   $('#tabs').hidden=!!(S.activa||S.resumen);
@@ -1465,7 +1741,7 @@ setInterval(tick,500);
 // ---------- Eventos ----------
 document.addEventListener('click',ev=>{
   const tb=ev.target.closest('[data-tab]');
-  if(tb){S.tab=tb.dataset.tab;S.confirm=null;S.regen=false;ls.set(LS_TAB,S.tab);
+  if(tb){S.tab=tb.dataset.tab;S.confirm=null;S.regen=false;S.verSes=null;S.verDia=false;ls.set(LS_TAB,S.tab);
     if(S.tab==='comida'){if(!S.com.dia||S.com.cargado!==S.com.dia){S.com.dia=S.com.dia||diaKey();cargarDia()}if(!S.hist)cargarHist()}
     render();window.scrollTo(0,0);return}
   const b=ev.target.closest('[data-act]');if(!b)return;
@@ -1532,7 +1808,13 @@ document.addEventListener('click',ev=>{
     case 'quitar':{const r=rut();if(r){r.ej.splice(+d.ei,1);store.rutinas();render()}break}
     case 'nueva-rut':S.rutinas.push({id:uid(),nombre:'Rutina '+(S.rutinas.length+1),ej:[]});store.rutinas();render();break;
     case 'toggle-regen':S.regen=!S.regen;S.confirm=null;S.borrador=null;render();break;
-    case 'abrir':S.abierta=S.abierta===d.id?null:d.id;S.confirm=null;render();break;
+    case 'abrir':S.verSes=d.id;S.confirm=null;render();window.scrollTo(0,0);break;
+    case 'ses-volver':S.verSes=null;S.confirm=null;render();break;
+    case 'ses-nota':{const s=S.sesiones.find(x=>x.id===d.id);if(!s)break;s.nota=$('#ses-nota').value.trim().slice(0,500);store.addSesion(s);toast('Nota guardada');break}
+    case 'ses-copiar':{const s=S.sesiones.find(x=>x.id===d.id);if(s)copiar(textoSes(s));break}
+    case 'dia-ver':S.verDia=true;render();window.scrollTo(0,0);break;
+    case 'dia-volver':S.verDia=false;render();break;
+    case 'dia-copiar':copiar(textoDia());break;
     case 'pedir':S.confirm=d.k;render();break;
     case 'cancel':S.confirm=null;S.borrador=null;render();break;
     case 'reintentar':S.error=false;S.cargando=true;render();cargar();break;
@@ -1541,7 +1823,7 @@ document.addEventListener('click',ev=>{
       if(k==='descartar'){S.activa=null;S.rest=null;callarCampana();ls.del(LS_ACT);liberarWake();toast('Entrenamiento descartado')}
       else if(k.startsWith('rut-')){S.rutinas=S.rutinas.filter(r=>r.id!==k.slice(4));if(S.elegida===k.slice(4))S.elegida=null;store.rutinas()}
       else if(k.startsWith('com-')){const id=k.slice(4);S.com.lista=S.com.lista.filter(c=>c.id!==id);store.delComida(id);if(S.hist)S.hist[S.com.dia]=sumar(S.com.lista).kcal;toast('Comida borrada')}
-      else if(k.startsWith('ses-')){const id=k.slice(4);S.sesiones=S.sesiones.filter(s=>s.id!==id);store.delSesion(id);S.abierta=null;toast('Entrenamiento borrado')}
+      else if(k.startsWith('ses-')){const id=k.slice(4);S.sesiones=S.sesiones.filter(s=>s.id!==id);store.delSesion(id);S.abierta=null;S.verSes=null;toast('Entrenamiento borrado')}
       render();break}
   }
 });
