@@ -1123,7 +1123,7 @@ function grafico(pts){
 
 function vProgreso(){
   let h=`<div class="wrap"><header class="top">${LOGO}<h1>Progreso</h1></header>`;
-  if(!S.sesiones.length)return h+`<section class="card"><h3>Todavía no hay entrenamientos</h3><p class="muted">Cuando termines el primero vas a ver acá tus récords, la curva de fuerza de cada ejercicio y el historial completo.</p><button class="btn primary" data-tab="hoy">Ir a entrenar</button></section>${runProgHtml()}${medidasHtml()}</div>`;
+  if(!S.sesiones.length)return h+`<section class="card"><h3>Todavía no hay entrenamientos</h3><p class="muted">Cuando termines el primero vas a ver acá tus récords, la curva de fuerza de cada ejercicio y el historial completo.</p><button class="btn primary" data-tab="hoy">Ir a entrenar</button></section>${vPeso()}${runProgHtml()}${medidasHtml()}</div>`;
   const ini=inicioSemana(),sem=enSemana(ini),volSem=sem.reduce((t,s)=>t+(s.vol||0),0);
   h+=`<div class="tiles"><div class="tile"><b class="num">${S.sesiones.length}</b><span>Entrenamientos en total</span></div><div class="tile"><b class="num">${sem.length}/${S.perfil?.dias||'–'}</b><span>Esta semana</span></div><div class="tile"><b class="num">${fmt(volSem)}</b><span>Kilos movidos esta semana</span></div><div class="tile"><b class="num">${racha()}</b><span>Semanas seguidas cumpliendo</span></div></div>`;
   h+=volHtml()+estancadosHtml()+runProgHtml();
@@ -1143,7 +1143,7 @@ function vProgreso(){
       <div class="recs">${reps?`<div><b>${mr}${ex.seg?' s':''}</b>Mejor serie</div><div><b>${mk?fmt(mk)+' kg':'—'}</b>Peso extra máx.</div><div><b>${cuenta[sel]}</b>Veces</div>`
         :`<div><b>${fmt(Math.round(me*10)/10)} kg</b>1RM estimado</div><div><b>${fmt(mk)} kg</b>Peso máximo</div><div><b>${mr}</b>Más reps</div>`}</div></section>`;
   }
-  h+=medidasHtml();
+  h+=vPeso()+medidasHtml();
   h+=`<section class="sec"><h3>Historial</h3><div>${S.sesiones.slice(0,60).map(s=>{const open=S.abierta===s.id,n=s.ej.reduce((t,e)=>t+e.sets.filter(x=>tipo(x)==='E').length,0);return`<div class="hist">
       <button class="hist-h" data-act="abrir" data-id="${s.id}" aria-expanded="${open}"><span class="hist-l"><span class="dot k${kIdx(s.rutinaId)}"></span><span><b>${esc(s.nombre)}</b><small>${fecha(s.fecha)} · ${s.dur} min · ${n} series efectivas</small></span></span><span class="num">${fmt(s.vol||0)} kg</span></button>
       ${open?`<div class="hist-b">${s.ej.map(e=>`<p><b>${esc(EX[e.id]?.n||e.id)}</b><br><span class="num muted">${e.sets.map(x=>fmtSetT(x,EX[e.id])).join(' · ')}</span></p>`).join('')}
@@ -1249,7 +1249,7 @@ function consejos(t,m){
 async function cargarHist(){
   try{const l=await store.comidasDesde(moverDia(diaKey(),-14));const h={};l.forEach(c=>{h[c.dia]=(h[c.dia]||0)+(+c.kcal||0)});S.hist=h;S.comRec=l}
   catch(e){console.error(e);S.hist={}}
-  if(S.tab==='comida')render();
+  render();
 }
 function vNutSetup(){
   const n=S.nut||{fase:'definicion',sexo:'h',edad:'',peso:pesoActual()||'',altura:'',dias:S.perfil?.dias||3};
@@ -1268,7 +1268,7 @@ function vPeso(){
   if(!S.nut)return'';
   const hoy=diaKey(),ph=S.pesos.find(x=>x.dia===hoy),sg=sugerencia(),pa=pesoActual();
   const pts=S.pesos.slice(-30).map(x=>({f:x.dia+'T12:00:00',v:x.kg}));
-  return`<section class="card peso"><div class="sec-h"><h3>Tu peso y ajuste semanal</h3><span class="muted num">${pa?fmt(pa)+' kg':''}</span></div>
+  return`<section class="card peso"><div class="sec-h"><h3>Tu peso y ajuste de calorías</h3><span class="muted num">${pa?fmt(pa)+' kg':''}</span></div>
     <div class="row peso-in"><label class="fld">Peso de hoy (kg)<input id="peso-hoy" inputmode="decimal" value="${ph?ph.kg:''}" placeholder="${pa||''}"></label><button class="btn primary sm" data-act="peso-guardar">${ph?'Actualizar':'Guardar'}</button></div>
     ${pts.length>=2?grafico(pts):''}
     ${sg?`<div class="sug ${sg.tipo}"><p>${esc(sg.txt)}</p>${sg.tipo==='ajuste'?`<button class="btn primary sm" data-act="nut-aplicar" data-delta="${sg.delta}">${sg.delta>0?'Subir':'Bajar'} ${fmt(Math.abs(sg.delta))} kcal mi meta</button>`:''}</div>`:''}
@@ -1645,7 +1645,6 @@ function vComida(){
   h+=vSumar();
   if(l.length)h+=`<button class="btn ghost full" data-act="dia-ver">Ver resumen detallado del día</button>`;
   if(n)h+=`<section class="card tips"><h3>Qué ajustar ${dia===hoy?'hoy':'ese día'}</h3><ul>${consejos(t,m).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></section>`;
-  h+=vPeso();
   if(n)h+=`<p class="muted sm">Los cálculos son estimaciones generales (fórmula de Mifflin-St Jeor y tu nivel de entrenamiento). Si tenés alguna condición de salud, consultá con un nutricionista.</p>`;
   return h+pie()+'</div>';
 }
@@ -2073,6 +2072,7 @@ document.addEventListener('click',ev=>{
   const tb=ev.target.closest('[data-tab]');
   if(tb){S.tab=tb.dataset.tab;S.confirm=null;S.regen=false;S.verSes=null;S.verDia=false;S.verRun=false;S.runForm=false;ls.set(LS_TAB,S.tab);
     if(S.tab==='comida'){if(!S.com.dia||S.com.cargado!==S.com.dia){S.com.dia=S.com.dia||diaKey();cargarDia()}if(!S.hist)cargarHist()}
+    if(S.tab==='progreso'&&!S.hist)cargarHist();
     render();window.scrollTo(0,0);return}
   const b=ev.target.closest('[data-act]');if(!b)return;
   const act=b.dataset.act,d=b.dataset,a=S.activa;
@@ -2251,7 +2251,7 @@ async function cargar(){
 }
 render();
 S.com.dia=diaKey();S.plato.tipo=tipoPorHora();
-(async()=>{await store.init();await cargar();if(S.tab==='comida'){cargarDia();cargarHist()}if(S.activa)pedirWake()})();
+(async()=>{await store.init();await cargar();if(S.tab==='comida'){cargarDia();cargarHist()}else if(S.tab==='progreso')cargarHist();if(S.activa)pedirWake()})();
 </script>
 
 <script>
