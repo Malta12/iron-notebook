@@ -399,6 +399,25 @@ body.entrenando::before{background:var(--k,var(--surface))}
 .run-sem i{display:block;width:100%;max-width:34px;border-radius:6px 6px 2px 2px;background:linear-gradient(var(--c1b),var(--c1));min-height:3px}
 .run-sem b{font-size:12px;color:var(--ink)}
 .atajos{display:flex;flex-direction:column;gap:14px}
+/* Panel de sumar comida con pestañas y lista del día */
+.tabs-s{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--chip);border-radius:12px;padding:4px}
+.tabs-s button{border:0;background:transparent;border-radius:9px;padding:9px 4px;font-size:13px;font-weight:600;color:var(--muted)}
+.tabs-s button.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.tab-c{display:flex;flex-direction:column;gap:8px;min-height:60px}
+.lista-al{display:flex;flex-direction:column}
+.vacio{padding:10px 2px}
+.dia-com{background:var(--surface);box-shadow:var(--shadow);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.dc-h{display:flex;align-items:baseline;gap:8px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.dc-h b{font-family:var(--display);font-size:20px;text-transform:uppercase;letter-spacing:.02em}
+.dc-k{margin-left:auto;font-weight:700}
+.dc-n{font-weight:700;font-size:14px}
+.dc-it{display:flex;justify-content:space-between;gap:10px;font-size:14px}
+.dc-it small{color:var(--muted)}
+.dc-it>span:last-child{color:var(--muted)}
+.dc-f{display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:4px}
+.dc-f .link{padding:0}
+.dc-sep{border:0;border-top:1px dashed var(--line);margin:4px 0;width:100%}
+.vacio-dia{padding:4px 2px}
 .atajo{display:flex;flex-direction:column;gap:6px}
 .chips-al{display:flex;flex-wrap:wrap;gap:6px}
 .chip-al{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 12px;font-size:13px;font-weight:600;color:var(--ink)}
@@ -1527,28 +1546,52 @@ async function cargarDia(){
 }
 // Atajos: repetir la misma comida de otro día y comidas frecuentes guardadas
 const cuandoFue=d=>d===diaKey()?'hoy':d===moverDia(diaKey(),-1)?'ayer':diaTxt(d).slice(0,5);
+// Nombre corto de un alimento para las listas: "Pechuga de pollo cocida" -> "Pechuga de pollo"
+const corto=n=>String(n||'').replace(/\s*\(.*?\)/g,'').replace(/\b(cocid[oa]s?|hervid[oa]s?|al horno)\b/gi,'').replace(/\s+/g,' ').trim();
+// Nombre que puso la persona (los viejos nombres armados solos no se muestran)
+function nombreUsuario(c){
+  if(c.nu)return c.nombre;
+  const its=c.items||[],n=c.nombre||'';
+  if(!n||!its.length)return n;
+  const auto1=its.length>2?its.slice(0,2).map(i=>i.n).join(', ')+' y más':its.map(i=>i.n).join(' con ');
+  return n===auto1||n===its[0].n||n===its.map(i=>i.n).join(' con ')||n===its.slice(0,2).map(i=>i.n).join(', ')+' y más'?'':n;
+}
+const etiquetaComida=c=>nombreUsuario(c)||(c.items||[]).slice(0,3).map(i=>corto(i.n)).join(' · ')+((c.items||[]).length>3?' …':'');
 const filaComida=(act,id,nombre,detalle,kcal)=>`<button class="fav-b" data-act="${act}" data-id="${id}"><span class="fav-t"><b>${esc(nombre)}</b><small>${esc(detalle)}</small></span><span class="fav-k num">${fmt(kcal)}<small>kcal</small></span></button>`;
-function atajosComida(){
-  if((S.alQ||'').trim())return'';
-  let h='';
-  const rec=S.recientes.filter(r=>ALIM[r.id]).slice(0,8);
-  if(rec.length)h+=`<div class="atajo"><p class="memo-l">Alimentos recientes</p><div class="chips-al">${rec.map(r=>`<button class="chip-al" data-act="al-sel" data-id="${r.id}" data-g="${r.gr}">${esc(ALIM[r.id].n)} <small class="num">${fmt(r.gr)} g</small></button>`).join('')}</div></div>`;
-  if(S.favs.length)h+=`<div class="atajo"><p class="memo-l">Mis comidas armadas</p>${S.favs.map(f=>`<div class="fav">${filaComida('fav-usar',f.id,f.nombre,f.items.map(i=>i.n).join(', '),sumar(f.items).kcal)}<button class="ico" data-act="fav-x" data-id="${f.id}" aria-label="Borrar ${esc(f.nombre)}">×</button></div>`).join('')}</div>`;
-  const vistos=new Set();
-  const ant=(S.comRec||[]).slice().sort((a,b)=>(b.dia+b.hora).localeCompare(a.dia+a.hora)).filter(c=>{const k=norm(c.nombre||'');if(vistos.has(k))return false;vistos.add(k);return true});
-  if(ant.length){
-    const lista=ant.slice(0,S.verAnt?20:5);
-    h+=`<div class="atajo"><p class="memo-l">Comidas anteriores</p>${lista.map(c=>filaComida('repetir',c.id,c.nombre,`${c.tipo} · ${cuandoFue(c.dia)}`,c.kcal||0)).join('')}
-      ${ant.length>5?`<button class="link" data-act="ver-ant">${S.verAnt?'Ver menos':`Ver más (${Math.min(ant.length,20)})`}</button>`:''}</div>`;
+const TABS_SUM=[['buscar','Buscar'],['rec','Recientes'],['mis','Mis comidas'],['ant','Anteriores']];
+function tabSumar(){
+  const t=S.sumTab||'buscar';
+  if(t==='buscar')return`<input id="al-q" type="search" autocomplete="off" placeholder="Buscá un alimento: pollo, arroz, banana…" value="${esc(S.alQ)}" aria-label="Buscar alimento"><div id="al-res" class="al-res"></div>
+    <button class="link" data-act="nuevo-alim-t">${S.nuevoAlim?'Cerrar':'¿No está? Creá un alimento con los datos de la etiqueta'}</button>
+    ${S.nuevoAlim?`<div class="man-form">
+      <input id="na-n" maxlength="50" placeholder="Nombre. Ej: Yogur proteico de vainilla" aria-label="Nombre del alimento">
+      <p class="muted sm">Valores cada 100 g, como figuran en la tabla nutricional del envase:</p>
+      <div class="na-grid"><label class="fld">Calorías<input id="na-k" inputmode="decimal"></label><label class="fld">Proteínas (g)<input id="na-p" inputmode="decimal"></label><label class="fld">Carbohidratos (g)<input id="na-c" inputmode="decimal"></label><label class="fld">Grasas (g)<input id="na-g" inputmode="decimal"></label></div>
+      <label class="fld">Gramos por unidad (opcional)<input id="na-u" inputmode="decimal" placeholder="Ej: 170 para un pote"></label>
+      <button class="btn primary sm" data-act="nuevo-alim">Crear alimento</button></div>`:''}`;
+  if(t==='rec'){
+    const rec=S.recientes.filter(r=>ALIM[r.id]);
+    return rec.length?`<div class="lista-al">${rec.map(r=>`<button class="al-i" data-act="al-sel" data-id="${r.id}" data-g="${r.gr}"><span>${esc(ALIM[r.id].n)}</span><small class="num">Última vez ${fmt(r.gr)} g · ${fmt(calc(ALIM[r.id],r.gr).kcal)} kcal</small></button>`).join('')}</div>`
+      :`<p class="muted sm vacio">Acá van a aparecer los últimos alimentos que agregues, con los gramos que usaste.</p>`;
   }
-  if(h)h=`<p class="muted sm">Tocá una para sumarla a ${S.plato.tipo.toLowerCase()}.</p>`+h;
-  return h;
+  if(t==='mis')return S.favs.length?S.favs.map(f=>`<div class="fav">${filaComida('fav-usar',f.id,f.nombre,f.items.map(i=>`${corto(i.n)} ${i.porcion||''}`.trim()).join(' · '),sumar(f.items).kcal)}<button class="ico" data-act="fav-x" data-id="${f.id}" aria-label="Borrar ${esc(f.nombre)}">×</button></div>`).join('')
+    :`<p class="muted sm vacio">Todavía no armaste ninguna. Cuando tengas un plato cargado, tocá "Guardar como comida armada" y después lo sumás con un toque, en cualquier comida del día.</p>`;
+  // Anteriores: de otros días, sin repetir, cualquier momento del día
+  const vistos=new Set();
+  const ant=(S.comRec||[]).filter(c=>c.dia!==S.com.dia).sort((a,b)=>(b.dia+b.hora).localeCompare(a.dia+a.hora))
+    .filter(c=>{const k=norm(etiquetaComida(c));if(vistos.has(k))return false;vistos.add(k);return true});
+  if(!ant.length)return`<p class="muted sm vacio">Acá vas a ver lo que comiste en los últimos días, para repetirlo con un toque.</p>`;
+  return ant.slice(0,S.verAnt?20:6).map(c=>filaComida('repetir',c.id,etiquetaComida(c),`${c.tipo} · ${cuandoFue(c.dia)}`,c.kcal||0)).join('')
+    +(ant.length>6?`<button class="link" data-act="ver-ant">${S.verAnt?'Ver menos':`Ver más (${Math.min(ant.length,20)})`}</button>`:'');
 }
 function vSumar(){
   const s=S.sel,a=s&&ALIM[s.id],pl=S.plato.items,tp=sumar(pl);
+  if(!S.sumOpen&&!pl.length&&!a)return`<button class="btn primary big" data-act="sum-abrir">+ Sumar comida</button>`;
   const chips=a?[[100,'100 g'],...(a.ug?[[a.ug,`1 ${a.un} (${fmt(a.ug)} g)`],[a.ug*2,`2 (${fmt(a.ug*2)} g)`]]:[])]:[];
-  return`<section class="card add-com"><h3>Sumar comida</h3>
-    <label class="fld">Comida del día<select id="plato-tipo" class="sel">${TIPOS_COM.map(x=>`<option${x===S.plato.tipo?' selected':''}>${x}</option>`).join('')}</select></label>
+  const tab=S.sumTab||'buscar';
+  return`<section class="card add-com">
+    <div class="sec-h"><h3>Sumar comida</h3><button class="link" data-act="sum-cerrar">Cerrar</button></div>
+    <label class="fld">¿Qué comida es?<select id="plato-tipo" class="sel">${TIPOS_COM.map(x=>`<option${x===S.plato.tipo?' selected':''}>${x}</option>`).join('')}</select></label>
     ${a?`<div class="al-sel">
         <div class="al-sel-h"><b>${esc(a.n)}</b><button class="ico" data-act="al-x" aria-label="Elegir otro alimento">×</button></div>
         <label class="fld">Cantidad en gramos<input id="al-g" inputmode="decimal" value="${esc(s.gr)}"></label>
@@ -1556,21 +1599,29 @@ function vSumar(){
         <p class="al-prev num" id="al-prev">${prevTxt()}</p>
         <button class="btn primary" data-act="al-add">Agregar al plato</button>
       </div>`
-    :`<input id="al-q" type="search" autocomplete="off" placeholder="Buscá un alimento: pollo, arroz, banana…" value="${esc(S.alQ)}" aria-label="Buscar alimento"><div id="al-res" class="al-res"></div><div id="atajos" class="atajos">${atajosComida()}</div>`}
-    ${pl.length?`<div class="plato"><p class="memo-l">En este plato</p>
-      ${pl.map((it,k)=>`<div class="pl-it"><div><b>${esc(it.n)}</b><small class="num">${esc(it.porcion)} · P ${fmt(it.p)} · C ${fmt(it.c)} · G ${fmt(it.g)}</small></div><b class="num">${fmt(it.kcal)} kcal</b><button class="ico" data-act="pl-x" data-k="${k}" aria-label="Quitar ${esc(it.n)}">×</button></div>`).join('')}
-      <div class="pl-tot num"><span>Total del plato</span><b>${fmt(tp.kcal)} kcal · P ${fmt(r1(tp.p))} g</b></div>
+    :`<div class="tabs-s" role="tablist">${TABS_SUM.map(([k,t])=>`<button role="tab" aria-selected="${k===tab}" class="${k===tab?'on':''}" data-act="sum-tab" data-t="${k}">${t}</button>`).join('')}</div>
+      <div class="tab-c">${tabSumar()}</div>`}
+    ${pl.length?`<div class="plato"><p class="memo-l">Tu ${S.plato.tipo.toLowerCase()}</p>
+      ${pl.map((it,k)=>`<div class="pl-it"><div><b>${esc(corto(it.n))}</b><small class="num">${esc(it.porcion)} · P ${fmt(it.p)} · C ${fmt(it.c)} · G ${fmt(it.g)}</small></div><b class="num">${fmt(it.kcal)} kcal</b><button class="ico" data-act="pl-x" data-k="${k}" aria-label="Quitar ${esc(it.n)}">×</button></div>`).join('')}
+      <div class="pl-tot num"><span>Total</span><b>${fmt(tp.kcal)} kcal · P ${fmt(r1(tp.p))} g</b></div>
       <input id="plato-n" maxlength="60" placeholder="Nombre (opcional). Ej: post entreno" value="${esc(S.plato.nombre)}" aria-label="Nombre de la comida">
       <button class="btn primary big" data-act="plato-guardar">Guardar ${S.plato.tipo.toLowerCase()}</button>
-      <button class="link" data-act="fav-guardar">Guardar este plato como comida frecuente</button></div>`:''}
-    <button class="link" data-act="nuevo-alim-t">${S.nuevoAlim?'Cerrar':'¿No está? Creá un alimento con los datos de la etiqueta'}</button>
-    ${S.nuevoAlim?`<div class="man-form">
-      <input id="na-n" maxlength="50" placeholder="Nombre. Ej: Yogur proteico de vainilla" aria-label="Nombre del alimento">
-      <p class="muted sm">Valores cada 100 g, como figuran en la tabla nutricional del envase:</p>
-      <div class="na-grid"><label class="fld">Calorías<input id="na-k" inputmode="decimal"></label><label class="fld">Proteínas (g)<input id="na-p" inputmode="decimal"></label><label class="fld">Carbohidratos (g)<input id="na-c" inputmode="decimal"></label><label class="fld">Grasas (g)<input id="na-g" inputmode="decimal"></label></div>
-      <label class="fld">Gramos por unidad (opcional)<input id="na-u" inputmode="decimal" placeholder="Ej: 170 para un pote"></label>
-      <button class="btn primary sm" data-act="nuevo-alim">Crear alimento</button></div>`:''}
+      <button class="link" data-act="fav-guardar">Guardar como comida armada</button></div>`:''}
   </section>`;
+}
+// Lo que comiste en el día, agrupado por comida
+function vComidasDia(l,dia){
+  const hoy=diaKey();
+  if(S.com.cargando&&S.com.cargado!==dia)return`<p class="muted">Cargando las comidas…</p>`;
+  if(!l.length)return`<p class="muted vacio-dia">Todavía no cargaste comidas ${dia===hoy?'hoy':'ese día'}.</p>`;
+  return`<section class="sec"><h3>${dia===hoy?'Lo que comiste hoy':'Lo que comiste ese día'}</h3>${TIPOS_COM.map(tp=>{
+    const g=l.filter(c=>c.tipo===tp);if(!g.length)return'';const st=sumar(g);
+    return`<div class="dia-com"><div class="dc-h"><b>${tp}</b><span class="muted sm num">${g.map(c=>horaDe(c.hora)).join(' · ')} h</span><span class="dc-k num">${fmt(st.kcal)} kcal</span></div>
+      ${g.map(c=>{const nom=nombreUsuario(c);return`${nom?`<p class="dc-n">${esc(nom)}</p>`:''}
+        ${(c.items||[]).map(i=>`<div class="dc-it"><span>${esc(corto(i.n))} <small class="num">${esc(i.porcion||'')}</small></span><span class="num">${fmt(i.kcal||0)}</span></div>`).join('')}
+        <div class="dc-f"><span class="muted sm num">P ${fmt(r1(c.p||0))} g · C ${fmt(r1(c.c||0))} g · G ${fmt(r1(c.g||0))} g</span><button class="link danger-t sm" data-act="pedir" data-k="com-${c.id}">Borrar</button></div>
+        ${S.confirm==='com-'+c.id?`<div class="row"><span class="warn">¿Borrar esta comida?</span><button class="btn danger sm" data-act="si" data-k="com-${c.id}">Sí, borrar</button><button class="btn ghost sm" data-act="cancel">Cancelar</button></div>`:''}`}).join('<hr class="dc-sep">')}
+    </div>`}).join('')}</section>`;
 }
 function vComida(){
   const m=metas(),{kcal,p}=m,n=S.nut,dia=S.com.dia,hoy=diaKey(),l=S.com.cargado===dia?S.com.lista:[],t=sumar(l),resta=kcal-t.kcal;
@@ -1589,19 +1640,12 @@ function vComida(){
       <div><b class="num">${fmt(r1(t.g))} g</b><span>Grasas${m.g?` · meta ${m.g} g`:''}</span>${barra(t.g,m.g)}</div>
     </div>
     ${n?`<button class="link" data-act="nut-editar">Cambiar plan</button>`:''}
-  </section>
-  ${l.length?`<button class="btn ghost full" data-act="dia-ver">Ver resumen detallado del día</button>`:''}`;
+  </section>`;
+  h+=vComidasDia(l,dia);
+  h+=vSumar();
+  if(l.length)h+=`<button class="btn ghost full" data-act="dia-ver">Ver resumen detallado del día</button>`;
   if(n)h+=`<section class="card tips"><h3>Qué ajustar ${dia===hoy?'hoy':'ese día'}</h3><ul>${consejos(t,m).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></section>`;
   h+=vPeso();
-  h+=vSumar();
-  if(S.com.cargando&&S.com.cargado!==dia)h+=`<p class="muted">Cargando las comidas…</p>`;
-  else if(!l.length)h+=`<p class="muted">Todavía no cargaste comidas ${dia===hoy?'hoy':'ese día'}. Buscá el alimento, poné los gramos y la app calcula calorías y macros.</p>`;
-  else h+=TIPOS_COM.map(tp=>{const g=l.filter(c=>c.tipo===tp);if(!g.length)return'';return`<section class="sec"><div class="sec-h"><h3>${tp}</h3><span class="muted num">${fmt(sumar(g).kcal)} kcal</span></div>${g.map(c=>`<div class="meal">
-      ${fotoOk(c.thumb)?`<img src="${c.thumb}" alt="">`:`<span class="meal-ph">${PLATO}</span>`}
-      <div class="meal-t"><b>${esc(c.nombre)}</b><small>${esc((c.items||[]).map(i=>i.n+(i.porcion?' '+i.porcion:'')).join(', '))}</small><small class="num">P ${fmt(r1(c.p||0))} g · C ${fmt(r1(c.c||0))} g · G ${fmt(r1(c.g||0))} g</small></div>
-      <div class="meal-r"><b class="num">${fmt(c.kcal||0)}</b><span>kcal</span></div>
-      <button class="ico" data-act="pedir" data-k="com-${c.id}" aria-label="Borrar ${esc(c.nombre)}">×</button></div>
-      ${S.confirm==='com-'+c.id?`<div class="row"><span class="warn">¿Borrar "${esc(c.nombre)}"?</span><button class="btn danger sm" data-act="si" data-k="com-${c.id}">Sí, borrar</button><button class="btn ghost sm" data-act="cancel">Cancelar</button></div>`:''}`).join('')}</section>`}).join('');
   if(n)h+=`<p class="muted sm">Los cálculos son estimaciones generales (fórmula de Mifflin-St Jeor y tu nivel de entrenamiento). Si tenés alguna condición de salud, consultá con un nutricionista.</p>`;
   return h+pie()+'</div>';
 }
@@ -2063,6 +2107,9 @@ document.addEventListener('click',ev=>{
     case 'imp-texto':{const t=$('#imp-txt').value.trim();if(!t){toast('Pegá primero el texto de la copia.');break}importarTexto(t);break}
     case 'repetir':{const c=(S.comRec||[]).find(x=>x.id===d.id);if(c){S.plato.items.push(...JSON.parse(JSON.stringify(c.items||[])));if(!S.plato.nombre)S.plato.nombre=c.nombre;render();toast(`Sumé "${c.nombre}" a ${S.plato.tipo.toLowerCase()}: revisá y guardá`)}break}
     case 'ver-ant':S.verAnt=!S.verAnt;render();break;
+    case 'sum-abrir':S.sumOpen=true;S.sumTab=S.sumTab||'buscar';render();document.querySelector('.add-com')?.scrollIntoView({block:'start'});break;
+    case 'sum-cerrar':S.sumOpen=false;S.sel=null;S.alQ='';S.nuevoAlim=false;render();break;
+    case 'sum-tab':S.sumTab=d.t;S.sel=null;render();if(d.t==='buscar')$('#al-q')?.focus();break;
     case 'run-form':S.runForm=!S.runForm;render();if(S.runForm)document.querySelector('.run-form')?.scrollIntoView({block:'start'});break;
     case 'run-ver':S.verRun=true;S.runForm=false;render();window.scrollTo(0,0);break;
     case 'run-volver':S.verRun=false;S.runForm=false;S.runObjEdit=false;render();window.scrollTo(0,0);break;
@@ -2098,8 +2145,8 @@ document.addEventListener('click',ev=>{
     case 'pl-x':S.plato.items.splice(+d.k,1);render();break;
     case 'plato-guardar':{const pl=S.plato;if(!pl.items.length)break;const t=sumar(pl.items);
       const auto=pl.items.length>2?pl.items.slice(0,2).map(i=>i.n).join(', ')+' y más':pl.items.map(i=>i.n).join(' con ');
-      const c={id:uid(),dia:S.com.dia,hora:new Date().toISOString(),tipo:pl.tipo,nombre:(pl.nombre.trim()||auto).slice(0,60),items:pl.items,kcal:t.kcal,p:r1(t.p),c:r1(t.c),g:r1(t.g),thumb:''};
-      S.com.lista.push(c);store.addComida(c);(S.comRec=S.comRec||[]).push(c);if(S.hist)S.hist[S.com.dia]=sumar(S.com.lista).kcal;S.plato={tipo:tipoPorHora(),items:[],nombre:''};render();toast(`Guardado: ${fmt(c.kcal)} kcal`);break}
+      const c={id:uid(),dia:S.com.dia,hora:new Date().toISOString(),tipo:pl.tipo,nombre:(pl.nombre.trim()||auto).slice(0,60),nu:!!pl.nombre.trim(),items:pl.items,kcal:t.kcal,p:r1(t.p),c:r1(t.c),g:r1(t.g),thumb:''};
+      S.com.lista.push(c);store.addComida(c);(S.comRec=S.comRec||[]).push(c);if(S.hist)S.hist[S.com.dia]=sumar(S.com.lista).kcal;S.plato={tipo:tipoPorHora(),items:[],nombre:''};S.sumOpen=false;S.sel=null;render();toast(`Guardado: ${fmt(c.kcal)} kcal`);break}
     case 'nuevo-alim-t':S.nuevoAlim=!S.nuevoAlim;render();break;
     case 'nuevo-alim':{const n=$('#na-n').value.trim(),k=num($('#na-k').value);
       if(!n||k==null){toast('Completá el nombre y las calorías cada 100 g.');break}
@@ -2143,7 +2190,7 @@ document.addEventListener('input',ev=>{
   if(t.id==='pick-q'){pickList();return}
   if(t.id==='pick-n'){t.dataset.tocado=1;return}
   if(t.id==='al-q'){const antes=!!(S.alQ||'').trim();S.alQ=t.value;const ahora=!!t.value.trim();
-    if(antes!==ahora){const at=$('#atajos');if(at)at.innerHTML=atajosComida()}alList();return}
+    alList();return}
   if(t.id==='al-g'&&S.sel){S.sel.gr=t.value;const p=$('#al-prev');if(p)p.textContent=prevTxt();document.querySelectorAll('.chip-g').forEach(c=>c.classList.toggle('on',c.dataset.g===t.value));return}
   if(t.id==='plato-n'){S.plato.nombre=t.value;return}
   if(t.id==='plato-tipo'){S.plato.tipo=t.value;render();return}
