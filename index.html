@@ -407,6 +407,17 @@ body.entrenando::before{background:var(--k,var(--surface))}
 .chip-f{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:7px 12px;font-size:13px;font-weight:600}
 .chip-f.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .apr{gap:0;padding:0}
+.sm-chip{padding:6px 10px;font-size:12px}
+.nov-meta{justify-content:space-between}
+.nov{gap:8px;padding:12px 14px}
+.nov-h{display:flex;flex-direction:column;align-items:flex-start;gap:6px;background:none;border:0;padding:0;text-align:left;color:var(--ink)}
+.nov-h b{font-size:14px;line-height:1.35}
+.nov-tags{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.nov-tipo{background:var(--accent-soft);color:var(--accent);font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px}
+.nov-abs{font-size:13px;line-height:1.5;color:var(--muted)}
+.nov a.btn{text-decoration:none}
+.fuente{text-decoration:none;color:var(--ink);gap:4px;padding:14px 16px}
+.fuente small{font-size:13px}
 .apr-h{display:flex;justify-content:space-between;align-items:center;gap:10px;background:none;border:0;padding:14px 16px;text-align:left;color:var(--ink);font-size:15px}
 .apr-b{display:flex;flex-direction:column;gap:8px;padding:0 16px 16px;font-size:14px;line-height:1.55}
 .rec-tag{flex:none;background:var(--accent);color:var(--accent-ink);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;padding:3px 8px;border-radius:999px}
@@ -1079,7 +1090,7 @@ function vPlan(){
     <p class="perfil-line">${OBJ[p.objetivo]} · ${p.dias} días · ${EQT[p.equipo]} · ${NIV[p.nivel]}</p>
     ${S.regen?`<div class="card">${formPerfil(S.borrador||p,'Regenerar plan')}</div>`:''}</section>`;
   h+=`<section class="card prog-cta"><div><b>Rutinas armadas</b><small class="muted">${PROGRAMAS.length} programas completos: músculo, fuerza, definición, en casa, con mancuernas, para corredores y para la salud.${S.perfil?.programa&&PROGRAMAS.find(x=>x.id===S.perfil.programa)?` Ahora usás: ${esc(PROGRAMAS.find(x=>x.id===S.perfil.programa).n)}.`:''}</small></div><button class="btn primary sm" data-act="prog-ver">Ver programas</button></section>`;
-  h+=`<section class="card prog-cta"><div><b>Aprender</b><small class="muted">Musculación, consejos de entrenador y biomecánica: cómo progresar, cuánto descansar y la técnica de los ejercicios principales.</small></div><button class="btn ghost sm" data-act="apr-ver">Leer</button></section>`;
+  h+=`<section class="card prog-cta"><div><b>Aprender</b><small class="muted">Estudios nuevos de hipertrofia, fuerza, biomecánica, nutrición y running, más guías de musculación, consejos de entrenador y técnica.</small></div><button class="btn ghost sm" data-act="apr-ver">Leer</button></section>`;
   h+=discosHtml();
   h+=`<section class="sec"><h3>Colores de la app</h3><div class="pals">${PALETAS.map(([id,nom,cols])=>`<button class="pal${paleta()===id?' on':''}" data-act="paleta" data-id="${id}" aria-pressed="${paleta()===id}"><span class="pal-sw" aria-hidden="true">${cols.map(c=>`<i style="background:${c}"></i>`).join('')}</span><span>${nom}</span></button>`).join('')}</div></section>`;
   h+=S.rutinas.map((r,ri)=>`<section class="card rut k${ri%6}">
@@ -1864,7 +1875,7 @@ function discosHtml(){
     <div class="seg">${DISCOS.map(p=>`<label><input type="checkbox" class="disco-chk" id="disco-${String(p).replace('.','-')}" value="${p}"${c.discos.includes(p)?' checked':''}><span>${fmt(p)} kg</span></label>`).join('')}</div></section>`;
 }
 // ---------- Aprender: musculación, consejos de entrenador y biomecánica ----------
-const CAT_APR=[['musc','Musculación'],['pt','Consejos de entrenador'],['bio','Biomecánica']];
+const CAT_APR=[['nuevo','Estudios nuevos'],['fuentes','Para leer y mirar'],['musc','Musculación'],['pt','Consejos de entrenador'],['bio','Biomecánica']];
 const APRENDER=[
  {c:'musc',t:'Cómo se gana músculo',p:[
   'El músculo crece cuando le pedís un poco más de lo que está acostumbrado y después le das tiempo y comida para recuperarse. Esto se llama sobrecarga progresiva.',
@@ -1960,12 +1971,67 @@ const APRENDER=[
   'Si tenés presión alta o algún problema cardíaco, consultá con tu médico antes de entrenar con cargas pesadas.']},
 ];
 function vAprender(){
-  const fl=S.aprFiltro||'musc',ab=S.aprAbierto;
-  return`<div class="wrap"><button class="link volver" data-act="apr-volver">‹ Volver a Plan</button><header class="top"><p class="eyebrow">Plan</p><h1>Aprender</h1><p class="muted">Lo esencial para entrenar mejor: cómo se gana músculo, consejos de entrenador y la técnica de los ejercicios principales.</p></header>
+  const fl=S.aprFiltro||'nuevo',ab=S.aprAbierto;
+  return`<div class="wrap"><button class="link volver" data-act="apr-volver">‹ Volver a Plan</button><header class="top"><p class="eyebrow">Plan</p><h1>Aprender</h1><p class="muted">Estudios nuevos que se actualizan solos, sitios para seguir aprendiendo y guías de musculación, entrenamiento y técnica.</p></header>
     <div class="chips filtros-prog">${CAT_APR.map(([k,t])=>`<button class="chip-f${k===fl?' on':''}" data-act="apr-cat" data-c="${k}">${t}</button>`).join('')}</div>
+    ${fl==='nuevo'?vNovedades():fl==='fuentes'?vFuentes():''}
     ${APRENDER.map((a,i)=>({a,i})).filter(x=>x.a.c===fl).map(({a,i})=>`<section class="card apr${ab===i?' abierto':''}"><button class="apr-h" data-act="apr-abrir" data-i="${i}" aria-expanded="${ab===i}"><b>${esc(a.t)}</b><span class="flecha">${ab===i?'−':'+'}</span></button>
       ${ab===i?`<div class="apr-b">${a.p.map(x=>`<p>${esc(x)}</p>`).join('')}</div>`:''}</section>`).join('')}
     <p class="muted sm">Información general de entrenamiento. Si tenés una lesión, dolor o una condición de salud, consultá con un profesional.</p></div>`;
+}
+// ---------- Estudios nuevos (Europe PMC, base pública de estudios científicos) ----------
+const REV_DEP='(JOURNAL:"Journal of strength and conditioning research" OR JOURNAL:"Sports medicine" OR JOURNAL:"Medicine and science in sports and exercise" OR JOURNAL:"Journal of sports sciences" OR JOURNAL:"European journal of applied physiology" OR JOURNAL:"Journal of sports science & medicine" OR JOURNAL:"International journal of sports physiology and performance" OR JOURNAL:"Journal of the International Society of Sports Nutrition" OR JOURNAL:"Sports biomechanics" OR JOURNAL:"Journal of human kinetics" OR JOURNAL:"Frontiers in sports and active living" OR JOURNAL:"Journal of functional morphology and kinesiology" OR JOURNAL:"Scandinavian journal of medicine & science in sports")';
+const NOV_TEMAS=[
+ ['hiper','Hipertrofia','("resistance training" OR "strength training" OR "resistance exercise") AND (hypertrophy OR "muscle growth" OR "muscle size")'],
+ ['fuerza','Fuerza','("resistance training" OR "strength training") AND ("maximal strength" OR "1RM" OR "one-repetition maximum" OR "repetitions in reserve")'],
+ ['bio','Biomecánica','(biomechanics OR kinematics OR electromyography) AND (squat OR deadlift OR "bench press" OR "resistance exercise" OR "hip thrust" OR "pull-up")'],
+ ['nutri','Nutrición','("protein intake" OR "protein supplementation" OR creatine OR "energy deficit" OR "body recomposition") AND ("resistance training" OR "resistance exercise")'],
+ ['run','Running','(runners OR "distance running" OR "endurance running" OR marathon) AND ("running economy" OR "running performance" OR "running training" OR "strength training") NOT (soccer OR football OR "team sport")']];
+const EPMC='https://www.ebi.ac.uk/europepmc/webservices/rest/search';
+const sinTags=t=>String(t||'').replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim();
+function tipoEstudio(l){const t=l.join(' ').toLowerCase();return t.includes('meta-analysis')?'Metaanálisis':t.includes('systematic')?'Revisión sistemática':t.includes('review')?'Revisión':t.includes('randomized')?'Ensayo aleatorizado':'Estudio'}
+async function cargarNovedades(tema,forzar){
+  S.nov=S.nov||{};const key='hierro:nov:'+tema,c=ls.get(key);
+  if(c&&!forzar&&Date.now()-c.t<12*36e5){S.nov[tema]=c;return}
+  if(c)S.nov[tema]=c;
+  S.novCargando=tema;S.novError=null;render();
+  try{
+    const q=NOV_TEMAS.find(x=>x[0]===tema)[2];
+    const u=EPMC+'?'+new URLSearchParams({query:`${q} AND ${REV_DEP} AND HAS_ABSTRACT:y AND SRC:MED`,format:'json',pageSize:'12',sort:'FIRST_PDATE_D desc',resultType:'core'});
+    const r=await fetch(u);if(!r.ok)throw new Error(r.status);
+    const j=await r.json();
+    const items=(j.resultList?.result||[]).map(x=>({id:x.pmid||x.id,t:sinTags(x.title),j:x.journalInfo?.journal?.isoabbreviation||x.journalInfo?.journal?.title||'',f:x.firstPublicationDate||'',tipo:tipoEstudio(x.pubTypeList?.pubType||[]),abs:sinTags(x.abstractText).slice(0,2500)}));
+    S.nov[tema]={t:Date.now(),items};ls.set(key,S.nov[tema]);
+  }catch(e){S.novError=tema}
+  S.novCargando=null;render();
+}
+function textoEstudioIA(x){
+  return['Explicame en castellano, simple y corto, este estudio de entrenamiento: qué hicieron, qué encontraron y qué me sirve en la práctica para mi entrenamiento.','',...contextoIA(),
+    `Título: ${x.t}`,`Revista: ${x.j} (${x.f})`,`Tipo: ${x.tipo}`,'',`Resumen: ${x.abs}`].join('\n');
+}
+function vNovedades(){
+  const tema=S.novTema||'hiper',d=S.nov?.[tema];
+  if(!d&&S.novCargando!==tema&&S.novError!==tema)setTimeout(()=>cargarNovedades(tema),0);
+  let h=`<div class="chips filtros-prog">${NOV_TEMAS.map(([k,t])=>`<button class="chip-f sm-chip${k===tema?' on':''}" data-act="nov-tema" data-t="${k}">${t}</button>`).join('')}</div>
+    <p class="muted sm">Los últimos estudios publicados en revistas de ciencias del deporte. Están en inglés: tocá uno y usá "Copiar para la IA" para que te lo explique en castellano.</p>`;
+  if(S.novCargando===tema&&!d)return h+`<p class="muted">Buscando estudios nuevos…</p>`;
+  if(S.novError===tema&&!d)return h+`<section class="card"><p>No pude traer los estudios. Revisá la conexión a internet.</p><button class="btn ghost sm" data-act="nov-recargar">Reintentar</button></section>`;
+  if(!d)return h;
+  h+=`<div class="row nov-meta"><span class="muted sm">${S.novCargando===tema?'Actualizando…':`Actualizado ${cuandoFue(diaKey(new Date(d.t)))} a las ${horaDe(new Date(d.t).toISOString())}`}${S.novError===tema?' · sin conexión, mostrando lo último guardado':''}</span><button class="link sm" data-act="nov-recargar">Actualizar</button></div>`;
+  if(!d.items.length)return h+`<p class="muted">No encontré estudios nuevos sobre este tema.</p>`;
+  return h+d.items.map((x,i)=>{const ab=S.novAbierto===tema+i;return`<section class="card nov${ab?' abierto':''}">
+    <button class="nov-h" data-act="nov-abrir" data-k="${tema+i}"><span class="nov-tags"><span class="nov-tipo">${esc(x.tipo)}</span><span class="muted sm num">${x.f?diaTxt(x.f):''} · ${esc(x.j)}</span></span><b>${esc(x.t)}</b></button>
+    ${ab?`<p class="nov-abs">${esc(x.abs.length>600?x.abs.slice(0,600).replace(/sS*$/,'')+'…':x.abs)}</p><div class="row"><button class="btn primary sm" data-act="nov-ia" data-t="${tema}" data-i="${i}">Copiar para la IA</button><a class="btn ghost sm" href="https://europepmc.org/article/MED/${encodeURIComponent(x.id)}" target="_blank" rel="noopener">Ver el estudio</a></div>`:''}</section>`}).join('');
+}
+const FUENTES=[
+ ['Fitness Revolucionario','https://www.fitnessrevolucionario.com/','Blog y podcast en castellano sobre entrenamiento, nutrición y salud, basados en estudios.'],
+ ['Sci-Fit','https://www.sci-fit.net/','Artículos en castellano que resumen la evidencia científica sobre fuerza e hipertrofia.'],
+ ['Powerexplosive (YouTube)','https://www.youtube.com/@Powerexplosive','Canal en castellano sobre musculación, técnica y nutrición.'],
+ ['Stronger By Science','https://www.strongerbyscience.com/','En inglés: análisis profundos de investigación sobre fuerza e hipertrofia.'],
+ ['Jeff Nippard (YouTube)','https://www.youtube.com/@JeffNippard','En inglés: técnica de ejercicios y rutinas explicadas con estudios.'],
+ ['PubMed: hipertrofia','https://pubmed.ncbi.nlm.nih.gov/?term=resistance+training+hypertrophy&sort=date','Buscador oficial de estudios médicos, ordenado por los más nuevos.']];
+function vFuentes(){
+  return`<p class="muted sm">Sitios y canales que publican contenido nuevo seguido. Se abren en el navegador.</p>${FUENTES.map(([n,u,d])=>`<a class="card fuente" href="${u}" target="_blank" rel="noopener"><b>${esc(n)} ↗</b><small class="muted">${esc(d)}</small></a>`).join('')}`;
 }
 // ---------- Programas armados ----------
 // Cada ejercicio: [id, series, reps mín, reps máx, descanso en segundos]
@@ -2526,6 +2592,10 @@ document.addEventListener('click',ev=>{
     case 'prog-volver':S.verProg=false;S.progAbierto=null;S.confirm=null;render();window.scrollTo(0,0);break;
     case 'apr-ver':S.verApr=true;render();window.scrollTo(0,0);break;
     case 'apr-volver':S.verApr=false;render();window.scrollTo(0,0);break;
+    case 'nov-tema':S.novTema=d.t;S.novAbierto=null;render();break;
+    case 'nov-recargar':cargarNovedades(S.novTema||'hiper',true);break;
+    case 'nov-abrir':S.novAbierto=S.novAbierto===d.k?null:d.k;render();break;
+    case 'nov-ia':{const x=S.nov?.[d.t]?.items[+d.i];if(x)copiar(textoEstudioIA(x),'Estudio copiado: pegalo en la IA para que te lo explique');break}
     case 'apr-cat':S.aprFiltro=d.c;S.aprAbierto=null;render();break;
     case 'apr-abrir':S.aprAbierto=S.aprAbierto===+d.i?null:+d.i;render();break;
     case 'prog-filtro':S.progFiltro=d.f;S.progAbierto=null;S.confirm=null;render();break;
