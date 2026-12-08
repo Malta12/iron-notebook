@@ -403,6 +403,12 @@ body.entrenando::before{background:var(--k,var(--surface))}
 .prog-t{display:flex;flex-direction:column;gap:2px}
 .prog-t b{font-family:var(--display);font-size:22px;text-transform:uppercase;line-height:1.05}
 .prog-t small{color:var(--muted);font-size:12px}
+.filtros-prog{gap:6px}
+.chip-f{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:7px 12px;font-size:13px;font-weight:600}
+.chip-f.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.apr{gap:0;padding:0}
+.apr-h{display:flex;justify-content:space-between;align-items:center;gap:10px;background:none;border:0;padding:14px 16px;text-align:left;color:var(--ink);font-size:15px}
+.apr-b{display:flex;flex-direction:column;gap:8px;padding:0 16px 16px;font-size:14px;line-height:1.55}
 .rec-tag{flex:none;background:var(--accent);color:var(--accent-ink);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;padding:3px 8px;border-radius:999px}
 .prog-r{display:flex;flex-direction:column;gap:4px;padding-top:6px;border-top:1px solid var(--line)}
 .prog-e{display:flex;justify-content:space-between;gap:10px;font-size:14px}
@@ -1072,7 +1078,8 @@ function vPlan(){
   h+=`<section class="sec"><div class="sec-h"><h3>Tu objetivo</h3><button class="link" data-act="toggle-regen">${S.regen?'Cerrar':'Cambiar y regenerar'}</button></div>
     <p class="perfil-line">${OBJ[p.objetivo]} · ${p.dias} días · ${EQT[p.equipo]} · ${NIV[p.nivel]}</p>
     ${S.regen?`<div class="card">${formPerfil(S.borrador||p,'Regenerar plan')}</div>`:''}</section>`;
-  h+=`<section class="card prog-cta"><div><b>Rutinas armadas</b><small class="muted">Programas completos por objetivo: fuerza, músculo, definición, glúteos, corredores o en casa.${S.perfil?.programa&&PROGRAMAS.find(x=>x.id===S.perfil.programa)?` Ahora usás: ${esc(PROGRAMAS.find(x=>x.id===S.perfil.programa).n)}.`:''}</small></div><button class="btn primary sm" data-act="prog-ver">Ver programas</button></section>`;
+  h+=`<section class="card prog-cta"><div><b>Rutinas armadas</b><small class="muted">${PROGRAMAS.length} programas completos: músculo, fuerza, definición, en casa, con mancuernas, para corredores y para la salud.${S.perfil?.programa&&PROGRAMAS.find(x=>x.id===S.perfil.programa)?` Ahora usás: ${esc(PROGRAMAS.find(x=>x.id===S.perfil.programa).n)}.`:''}</small></div><button class="btn primary sm" data-act="prog-ver">Ver programas</button></section>`;
+  h+=`<section class="card prog-cta"><div><b>Aprender</b><small class="muted">Musculación, consejos de entrenador y biomecánica: cómo progresar, cuánto descansar y la técnica de los ejercicios principales.</small></div><button class="btn ghost sm" data-act="apr-ver">Leer</button></section>`;
   h+=discosHtml();
   h+=`<section class="sec"><h3>Colores de la app</h3><div class="pals">${PALETAS.map(([id,nom,cols])=>`<button class="pal${paleta()===id?' on':''}" data-act="paleta" data-id="${id}" aria-pressed="${paleta()===id}"><span class="pal-sw" aria-hidden="true">${cols.map(c=>`<i style="background:${c}"></i>`).join('')}</span><span>${nom}</span></button>`).join('')}</div></section>`;
   h+=S.rutinas.map((r,ri)=>`<section class="card rut k${ri%6}">
@@ -1098,7 +1105,7 @@ function vPlan(){
 function vActiva(){
   const a=S.activa;
   return`<header class="wo-h"><div><p class="eyebrow">Entrenando</p><h2>${esc(a.nombre)}</h2></div><div class="wo-r"><div class="crono"><span id="elapsed" class="num">0:00</span><span class="crono-l num">${a.ej.reduce((x,e)=>x+e.sets.filter(s=>s.ok).length,0)}/${a.ej.reduce((x,e)=>x+e.sets.length,0)} series</span></div><button class="btn primary sm" data-act="terminar">Terminar</button></div></header>
-  <div class="wo-campana"><span>Al marcar ✓ arranca el descanso y al terminar suena una campana, aunque la app quede en segundo plano.</span><button class="btn ghost sm" data-act="probar-campana">Probar sonido</button></div>
+  <div class="wo-campana"><span>Al marcar ✓ arranca el descanso y al terminar suena una campana, sin cortar tu música. Dejá la app abierta: la pantalla no se apaga mientras entrenás.</span><button class="btn ghost sm" data-act="probar-campana">Probar sonido</button></div>
   <div class="wrap">${a.ej.map(vEjAct).join('')}
     <button class="btn ghost full" data-act="pick-act">+ Agregar ejercicio</button>
     ${S.confirm==='descartar'?`<div class="card warn-box"><p>¿Descartar este entrenamiento? No se guarda nada de lo que anotaste.</p><div class="row"><button class="btn danger" data-act="si" data-k="descartar">Sí, descartar</button><button class="btn ghost" data-act="cancel">Seguir entrenando</button></div></div>`
@@ -1856,6 +1863,110 @@ function discosHtml(){
     <div class="seg">${[20,15,10].map(b=>`<label><input type="radio" name="barra" id="barra-${b}" value="${b}"${c.barra===b?' checked':''}><span>Barra de ${b} kg</span></label>`).join('')}</div>
     <div class="seg">${DISCOS.map(p=>`<label><input type="checkbox" class="disco-chk" id="disco-${String(p).replace('.','-')}" value="${p}"${c.discos.includes(p)?' checked':''}><span>${fmt(p)} kg</span></label>`).join('')}</div></section>`;
 }
+// ---------- Aprender: musculación, consejos de entrenador y biomecánica ----------
+const CAT_APR=[['musc','Musculación'],['pt','Consejos de entrenador'],['bio','Biomecánica']];
+const APRENDER=[
+ {c:'musc',t:'Cómo se gana músculo',p:[
+  'El músculo crece cuando le pedís un poco más de lo que está acostumbrado y después le das tiempo y comida para recuperarse. Esto se llama sobrecarga progresiva.',
+  '• Volumen: entre 10 y 20 series efectivas por músculo por semana es lo que mejor funciona para la mayoría. Lo ves en Progreso → Series por músculo.',
+  '• Frecuencia: entrenar cada músculo 2 veces por semana suele rendir más que 1 sola vez con el mismo volumen.',
+  '• Esfuerzo: las series cuentan si terminan cerca del fallo, a 1–3 repeticiones de no poder más. Las series cómodas suman poco.',
+  '• Paciencia: los primeros meses se gana rápido. Después, entre un cuarto y medio kilo de músculo por mes ya es un muy buen ritmo.']},
+ {c:'musc',t:'Series, repeticiones y descansos',p:[
+  '• Fuerza: de 1 a 6 repeticiones con cargas pesadas.',
+  '• Músculo: casi cualquier rango entre 6 y 20 repeticiones funciona si llegás cerca del fallo. Lo práctico es usar 6–10 en los ejercicios grandes y 10–15 en los de aislamiento.',
+  '• Descansos: 2 a 3 minutos en sentadilla, peso muerto, press y remos pesados; 1 a 2 minutos en máquinas y ejercicios chicos. Descansar poco en los grandes te hace levantar menos y progresar menos.',
+  '• Calentamiento y aproximación no cuentan como series efectivas: por eso la app las separa.']},
+ {c:'musc',t:'Cómo progresar semana a semana',p:[
+  'La app usa doble progresión: tenés un rango (por ejemplo 8–12). Cuando hacés 12 en todas las series, subís el peso y volvés a 8.',
+  '• Subí de a poco: 2,5 kg en barra, 1–2 kg en mancuernas. En ejercicios chicos (laterales, curl) a veces conviene sumar repeticiones antes que peso.',
+  '• Si un ejercicio no mejora en 3 entrenamientos, hacé una semana de descarga (10 % menos de peso) o cambiá el rango o la variante.',
+  '• Cada 6 a 8 semanas de entrenamiento duro viene bien una semana más liviana para recuperar articulaciones y ganas.']},
+ {c:'musc',t:'Recuperación: sueño, proteína y agujetas',p:[
+  '• Dormí 7 a 9 horas: con poco sueño bajan la fuerza, la recuperación y el hambre se descontrola.',
+  '• Proteína: entre 1,6 y 2,2 g por kilo de peso por día, repartida en 3 a 5 comidas. En definición conviene ir a la parte alta.',
+  '• Las agujetas (dolor muscular de los días siguientes) no indican que el entrenamiento fue bueno. Aparecen más con ejercicios nuevos o al volver después de un tiempo.',
+  '• Un músculo suele estar listo para entrenar fuerte de nuevo en 48 a 72 horas: lo ves en Hoy → Recuperación muscular.']},
+ {c:'musc',t:'Cómo calentar bien',p:[
+  '1. 5 minutos de algo suave (bici, cinta, remo) para subir la temperatura.',
+  '2. En el primer ejercicio pesado, series de aproximación: por ejemplo, si vas a hacer 80 kg, hacé 40 kg × 8, 60 kg × 4 y 70 kg × 2.',
+  '3. En los ejercicios siguientes alcanza con 1 serie liviana.',
+  'Los estiramientos largos antes de entrenar no hacen falta y pueden bajar un poco la fuerza. Si te sirven para moverte mejor, que sean cortos y dinámicos.']},
+ {c:'pt',t:'Técnica antes que peso',p:[
+  'Mover más peso con mala técnica no te hace más fuerte: carga las articulaciones y le quita trabajo al músculo que querés entrenar.',
+  '• Usá todo el recorrido que tu cuerpo permita sin dolor.',
+  '• Controlá la bajada (unos 2 segundos) y subí con intención.',
+  '• Si para hacer la última repetición tenés que balancearte o cambiar la técnica, esa repetición no cuenta.',
+  '• Grabarte de costado con el celular es la forma más simple de corregir la técnica.']},
+ {c:'pt',t:'Cuánto apretar: repeticiones en reserva',p:[
+  'Repeticiones en reserva (RIR) es cuántas repeticiones más podrías haber hecho al terminar la serie.',
+  '• RIR 0: no podés hacer ni una más (fallo).',
+  '• RIR 1–2: la zona ideal para la mayoría de las series efectivas.',
+  '• RIR 3–4: series de técnica o semanas de descarga.',
+  'En ejercicios pesados y con riesgo (sentadilla, peso muerto, banca sin ayudante) quedate en RIR 1–3. En máquinas y aislamiento podés llegar al fallo en la última serie.']},
+ {c:'pt',t:'Errores comunes',p:[
+  '• Cambiar de rutina todas las semanas: el cuerpo necesita repetir los mismos ejercicios para progresar. Mantené un programa al menos 8 a 12 semanas.',
+  '• No registrar: sin saber qué hiciste la vez anterior, no sabés si estás progresando. Para eso está la app.',
+  '• Entrenar siempre al fallo y con descansos cortos en todo: cansa mucho y rinde menos.',
+  '• Comer poca proteína o dormir poco y esperar resultados.',
+  '• Saltearse las piernas o la espalda: además de verse desparejo, desequilibra la postura.']},
+ {c:'pt',t:'Definición y volumen bien hechos',p:[
+  '• Definición: bajá entre 0,5 y 1 % de tu peso por semana. Mantené los pesos altos: si en definición mantenés la fuerza, estás manteniendo el músculo. Proteína alta.',
+  '• Volumen: subí entre 0,25 y 0,5 % por semana. Si subís más rápido, casi todo lo extra es grasa.',
+  '• Mantenimiento o recomposición: si sos principiante o volvés después de un tiempo, podés ganar músculo y perder grasa a la vez comiendo cerca de tu mantenimiento.',
+  'La app calcula tu ritmo con el peso semanal y te sugiere ajustar las calorías (Progreso → Tu peso y ajuste de calorías).']},
+ {c:'pt',t:'Cuándo cambiar de programa',p:[
+  '• Cuando varios ejercicios están estancados aunque comas y duermas bien.',
+  '• Cuando cambiás de objetivo (de volumen a definición, o empezás a correr).',
+  '• Cuando ya no podés cumplir los días del programa: es mejor un programa de 3 días que hacés siempre que uno de 5 que cumplís a medias.',
+  '• Cuando te aburriste y eso te hace faltar: la constancia vale más que el programa perfecto.']},
+ {c:'bio',t:'Palancas: por qué un ejercicio es más difícil en un punto',p:[
+  'Un ejercicio se hace más difícil donde la distancia entre la carga y la articulación que se mueve (el brazo de palanca) es mayor.',
+  '• En el curl de bíceps con mancuerna, lo más difícil es cuando el antebrazo queda paralelo al piso; arriba y abajo cuesta menos.',
+  '• En una elevación lateral, lo más difícil es arriba, con el brazo horizontal.',
+  '• Las poleas y las máquinas cambian dónde está la parte difícil: por eso combinar peso libre y polea trabaja el músculo en todo el recorrido.']},
+ {c:'bio',t:'Entrenar con el músculo estirado',p:[
+  'Los ejercicios que cargan el músculo en su posición más estirada suelen dar muy buenos resultados para crecer.',
+  '• Bíceps: curl inclinado con mancuernas, con el brazo por detrás del cuerpo.',
+  '• Tríceps: extensión sobre la cabeza.',
+  '• Femorales y glúteos: peso muerto rumano y sentadilla búlgara profunda.',
+  '• Pecho: aperturas y press con mancuernas bajando bien.',
+  'Bajá controlado y sin rebotar en la parte de abajo.']},
+ {c:'bio',t:'Sentadilla',p:[
+  '• Pies al ancho de hombros o un poco más, puntas levemente hacia afuera.',
+  '• Las rodillas acompañan la dirección de los pies y pueden pasar la punta del pie: es normal y seguro.',
+  '• Bajá hasta donde puedas mantener la espalda neutra (sin que la pelvis se meta hacia adentro al final).',
+  '• Antes de bajar, tomá aire y apretá el abdomen como si te fueran a pegar en la panza; soltalo al subir.',
+  '• El peso va repartido en todo el pie, no solo en los dedos.']},
+ {c:'bio',t:'Peso muerto y bisagra de cadera',p:[
+  'El movimiento sale de la cadera, no de la espalda: la cadera va hacia atrás como si cerraras una puerta con la cola.',
+  '• Barra pegada al cuerpo todo el recorrido, por encima de la mitad del pie.',
+  '• Espalda neutra: ni redondeada ni muy arqueada.',
+  '• Pensá en empujar el piso con las piernas en vez de tirar con la espalda.',
+  '• En el rumano, bajá hasta sentir el estiramiento en los femorales con las rodillas apenas flexionadas.']},
+ {c:'bio',t:'Press de banca y press en general',p:[
+  '• Juntá los omóplatos y llevalos hacia abajo antes de bajar la barra: el hombro queda estable y empuja más el pecho.',
+  '• Codos a unos 45–70° del cuerpo, no abiertos a 90°.',
+  '• La barra baja a la parte baja del pecho y sube en una línea levemente diagonal hacia los hombros.',
+  '• Pies firmes en el piso y glúteos apoyados en el banco.']},
+ {c:'bio',t:'Remos y dominadas',p:[
+  '• Arrancá el movimiento bajando y juntando los omóplatos, después tirá con los brazos.',
+  '• Para el dorsal (la espalda ancha), llevá los codos hacia la cadera.',
+  '• Para la espalda alta y los deltoides posteriores, codos más abiertos y hacia afuera.',
+  '• Imaginá que las manos son ganchos: si sentís sobre todo los bíceps, aflojá el agarre y pensá en los codos.']},
+ {c:'bio',t:'Respiración y abdomen apretado',p:[
+  'En los ejercicios pesados, tomá aire antes de bajar, apretá el abdomen en todas direcciones y mantené el aire durante la parte difícil. Soltalo al terminar la subida.',
+  'Eso estabiliza la columna y te deja levantar más con menos riesgo. En series livianas o de muchas repeticiones podés respirar normalmente.',
+  'Si tenés presión alta o algún problema cardíaco, consultá con tu médico antes de entrenar con cargas pesadas.']},
+];
+function vAprender(){
+  const fl=S.aprFiltro||'musc',ab=S.aprAbierto;
+  return`<div class="wrap"><button class="link volver" data-act="apr-volver">‹ Volver a Plan</button><header class="top"><p class="eyebrow">Plan</p><h1>Aprender</h1><p class="muted">Lo esencial para entrenar mejor: cómo se gana músculo, consejos de entrenador y la técnica de los ejercicios principales.</p></header>
+    <div class="chips filtros-prog">${CAT_APR.map(([k,t])=>`<button class="chip-f${k===fl?' on':''}" data-act="apr-cat" data-c="${k}">${t}</button>`).join('')}</div>
+    ${APRENDER.map((a,i)=>({a,i})).filter(x=>x.a.c===fl).map(({a,i})=>`<section class="card apr${ab===i?' abierto':''}"><button class="apr-h" data-act="apr-abrir" data-i="${i}" aria-expanded="${ab===i}"><b>${esc(a.t)}</b><span class="flecha">${ab===i?'−':'+'}</span></button>
+      ${ab===i?`<div class="apr-b">${a.p.map(x=>`<p>${esc(x)}</p>`).join('')}</div>`:''}</section>`).join('')}
+    <p class="muted sm">Información general de entrenamiento. Si tenés una lesión, dolor o una condición de salud, consultá con un profesional.</p></div>`;
+}
 // ---------- Programas armados ----------
 // Cada ejercicio: [id, series, reps mín, reps máx, descanso en segundos]
 const PROGRAMAS=[
@@ -1905,12 +2016,85 @@ const PROGRAMAS=[
   como:'3 días no seguidos. Cuando una serie te salga fácil en el máximo de repeticiones, hacela más lenta (3 segundos para bajar) o pasá a una variante más difícil.',
   r:[{n:'Casa A',e:[['sent_aire',4,15,20,60],['flexiones',4,10,15,60],['remo_inv',4,8,12,60],['estocada_c',3,10,12,60],['pike',3,8,12,60],['plancha',3,30,60,45]]},
      {n:'Casa B',e:[['puente',4,15,20,45],['flex_diamante',3,8,12,60],['dominadas',3,4,8,120],['sent_salto',3,10,12,60],['fondos',3,10,15,60],['hollow',3,20,40,45]]}]},
+ {id:'full3',n:'Cuerpo completo hipertrofia',dias:3,nivel:'Intermedio',equipo:'gimnasio',obj:['musculo'],cat:['musculo'],
+  para:'Para ganar músculo con solo 3 días: cada día trabajás todo el cuerpo con variantes distintas.',
+  como:'A, B y C en días no seguidos. Los primeros ejercicios de cada día son los más pesados: hacelos con buena técnica y descansá bien.',
+  r:[{n:'Completo A',e:[['sentadilla',3,6,10,150],['banca',3,6,10,150],['remo_polea',3,10,12,90],['vuelos',3,12,15,60],['curl_m',2,10,12,60],['triceps_soga',2,10,12,60]]},
+     {n:'Completo B',e:[['rumano',3,8,10,120],['press_hm',3,8,12,90],['jalon',3,8,12,90],['cruce',3,12,15,60],['extension',3,12,15,60],['gemelo_maq',3,12,15,60]]},
+     {n:'Completo C',e:[['prensa',3,10,12,120],['banca_incl',3,8,10,120],['remo_m',3,10,12,90],['face_pull',3,12,15,60],['martillo',2,10,12,60],['crunch_polea',3,12,15,45]]}]},
+ {id:'pecho_espalda',n:'Pecho-espalda / Hombros-brazos / Piernas',dias:3,nivel:'Intermedio',equipo:'gimnasio',obj:['musculo'],cat:['musculo'],
+  para:'Una división clásica de 3 días con mucho trabajo de torso y brazos. También sirve para 6 días repitiendo el ciclo.',
+  como:'Pecho y espalda, Hombros y brazos, Piernas. En el día de pecho y espalda alterná un ejercicio de cada uno.',
+  r:[{n:'Pecho y espalda',e:[['banca',4,6,10,150],['dominadas',4,6,10,120],['inclinado',3,8,12,90],['remo_barra',3,8,10,120],['cruce',3,12,15,60],['pullover_polea',3,12,15,60]]},
+     {n:'Hombros y brazos',e:[['militar',4,6,10,150],['vuelos',4,12,15,60],['pajaros',3,12,15,60],['curl_barra',3,8,12,75],['press_cerrado',3,8,10,90],['curl_incl',3,10,12,60],['triceps_cabeza',3,10,12,60]]},
+     {n:'Piernas',e:[['sentadilla',4,6,10,180],['rumano',3,8,10,120],['sent_bulg',3,8,10,90],['curl_fem',3,10,12,75],['gemelo_sent',4,12,15,60],['elev_piernas',3,10,15,60]]}]},
+ {id:'por_grupo',n:'Un grupo muscular por día',dias:5,nivel:'Intermedio y avanzado',equipo:'gimnasio',obj:['musculo'],cat:['musculo'],
+  para:'La rutina de gimnasio de toda la vida: un día para cada grupo, con mucho volumen y bombeo.',
+  como:'Pecho, Espalda, Piernas, Hombros y Brazos, de lunes a viernes. Como cada músculo se entrena una vez por semana, apurá cada serie hasta quedar a 1 o 2 repeticiones del fallo.',
+  r:[{n:'Pecho',e:[['banca',4,6,10,150],['inclinado',3,8,12,90],['press_maq',3,10,12,90],['cruce',3,12,15,60],['fondos_par',3,8,12,90]]},
+     {n:'Espalda',e:[['dominadas',4,6,10,120],['remo_barra',4,8,10,120],['remo_polea',3,10,12,90],['jalon_cerrado',3,10,12,75],['hiperext',3,12,15,60]]},
+     {n:'Piernas',e:[['sentadilla',4,6,10,180],['prensa',4,10,12,120],['rumano',3,8,10,120],['extension',3,12,15,60],['curl_fem',3,10,12,60],['gemelo_maq',4,12,15,60]]},
+     {n:'Hombros',e:[['militar',4,6,10,150],['arnold',3,8,12,90],['vuelos',4,12,15,60],['face_pull',3,12,15,60],['encog_m',3,10,15,60]]},
+     {n:'Brazos',e:[['curl_barra',4,8,12,75],['press_cerrado',4,8,10,90],['curl_incl',3,10,12,60],['triceps_soga',3,10,12,60],['martillo',3,10,12,60],['triceps_cabeza',3,10,12,60]]}]},
+ {id:'fuerza_tp',n:'Fuerza Torso / Pierna',dias:4,nivel:'Intermedio y avanzado',equipo:'gimnasio',obj:['fuerza'],cat:['fuerza'],
+  para:'Para levantar más en sentadilla, banca, peso muerto y militar, con un día pesado y uno de volumen por zona.',
+  como:'Torso pesado, Pierna pesada, descanso, Torso volumen, Pierna volumen. En los básicos (3–5 reps) dejá 1 o 2 repeticiones en reserva y descansá 3 minutos.',
+  r:[{n:'Torso pesado',e:[['banca',5,3,5,180],['remo_pendlay',4,5,6,150],['press_cerrado',3,6,8,120],['dominadas',3,5,8,120],['face_pull',3,12,15,60]]},
+     {n:'Pierna pesada',e:[['sentadilla',5,3,5,210],['rumano',3,6,8,150],['prensa',3,8,10,120],['plancha',3,45,60,60]]},
+     {n:'Torso volumen',e:[['militar',4,5,6,150],['banca_incl',3,6,8,120],['remo_barra',3,6,8,120],['curl_barra',3,8,10,75],['frances',3,8,10,75]]},
+     {n:'Pierna volumen',e:[['pesomuerto',5,3,5,240],['sent_frontal',3,5,6,150],['hip_thrust',3,6,8,120],['curl_fem',3,8,10,75],['rueda',3,8,12,60]]}]},
+ {id:'mancuernas3',n:'Solo mancuernas',dias:3,nivel:'Todos',equipo:'mancuernas',obj:['musculo','general'],cat:['casa','musculo'],
+  para:'Si entrenás en casa o en un gimnasio chico con un par de mancuernas y un banco.',
+  como:'A, B y C en días no seguidos. Cuando el peso te quede liviano, sumá repeticiones, hacé la bajada en 3 segundos o pasá a la mancuerna siguiente.',
+  r:[{n:'Mancuernas A',e:[['sent_goblet',4,10,12,90],['banca_m',4,8,12,90],['remo_m',4,8,12,75],['press_hm',3,8,12,75],['curl_m',3,10,12,60],['plancha',3,30,60,45]]},
+     {n:'Mancuernas B',e:[['rumano_m',4,8,12,90],['inclinado',3,8,12,90],['pullover_m',3,10,12,75],['vuelos',3,12,15,45],['triceps_m',3,10,12,60],['gemelo_m',3,15,20,45]]},
+     {n:'Mancuernas C',e:[['sent_bulg',3,8,12,90],['aperturas',3,10,12,60],['remo_incl_m',3,10,12,75],['arnold',3,8,12,75],['martillo',3,10,12,60],['hip_thrust_m',3,10,15,60]]}]},
+ {id:'mancuernas_tp',n:'Torso / Pierna con mancuernas',dias:4,nivel:'Intermedio',equipo:'mancuernas',obj:['musculo'],cat:['casa','musculo'],
+  para:'Torso y pierna 2 veces por semana con mancuernas: para seguir progresando sin máquinas.',
+  como:'Torso A, Piernas A, descanso, Torso B, Piernas B. Si no tenés mucho peso, usá ejercicios a una pierna y bajadas lentas.',
+  r:[{n:'Torso A',e:[['banca_m',4,6,10,120],['remo_m',4,6,10,90],['press_hm',3,8,10,90],['aperturas_incl',3,10,12,60],['curl_m',3,8,12,60],['patada',3,10,12,60]]},
+     {n:'Piernas A',e:[['sent_goblet',4,8,12,120],['rumano_m',4,8,10,120],['estocada',3,10,12,90],['gemelo_m',4,12,20,45],['plancha',3,30,60,45]]},
+     {n:'Torso B',e:[['inclinado',4,8,10,120],['remo_incl_m',4,8,12,90],['arnold',3,8,12,90],['pajaros',3,12,15,45],['martillo',3,10,12,60],['triceps_m',3,10,12,60]]},
+     {n:'Piernas B',e:[['sent_bulg',4,8,10,90],['rumano_1p_m',3,8,10,90],['hip_thrust_m',4,10,12,75],['step_up',3,10,12,75],['russian',3,15,20,45]]}]},
+ {id:'express',n:'Express 30 minutos',dias:3,nivel:'Todos',equipo:'gimnasio',obj:['general'],cat:['definicion','salud'],
+  para:'Cuando tenés poco tiempo: 4 ejercicios en máquinas y descansos cortos, en media hora.',
+  como:'A, B y C. Descansos de 45 a 60 segundos. Si tenés más tiempo, sumá 15 minutos de cinta o bici al final.',
+  r:[{n:'Express A',e:[['prensa',3,10,12,60],['press_maq',3,10,12,60],['jalon',3,10,12,60],['plancha',3,30,45,30]]},
+     {n:'Express B',e:[['sent_goblet',3,10,12,60],['remo_polea',3,10,12,60],['press_h_maq',3,10,12,60],['crunch_maq',3,12,15,30]]},
+     {n:'Express C',e:[['hip_maq',3,10,12,60],['pec_deck',3,12,15,45],['remo_maq',3,10,12,60],['lat_maq',3,12,15,45]]}]},
+ {id:'atletico',n:'Atlético y funcional',dias:3,nivel:'Intermedio',equipo:'gimnasio',obj:['general','fuerza'],cat:['definicion','fuerza'],
+  para:'Para ser más rápido, explosivo y resistente: levantamientos olímpicos, pesa rusa y trabajo de cuerpo completo.',
+  como:'A, B y C. Los ejercicios explosivos (cargada, swing, push press) van primero y con técnica impecable: si se rompe la técnica, cortá la serie.',
+  r:[{n:'Atlético A',e:[['cargada',5,3,5,150],['sentadilla',4,5,6,150],['push_press',3,5,6,120],['dominadas',3,6,8,90],['granjero',3,30,40,60]]},
+     {n:'Atlético B',e:[['pesomuerto',4,4,6,180],['swing',4,12,15,60],['step_up',3,8,10,75],['remo_barra',3,8,10,90],['escaladores',3,20,30,45]]},
+     {n:'Atlético C',e:[['thruster',4,8,10,90],['sent_bulg',3,8,10,90],['banca',3,6,8,120],['remo_inv',3,8,12,60],['burpees',3,10,12,60]]}]},
+ {id:'calistenia',n:'Calistenia',dias:4,nivel:'Intermedio',equipo:'casa',obj:['fuerza','musculo','general'],cat:['casa','fuerza'],
+  para:'Fuerza con tu propio peso: dominadas, fondos, flexiones y pierna a una pierna. Necesitás una barra y unas paralelas (o dos sillas firmes).',
+  como:'Tirón, Empuje, Piernas y Core. Cuando llegues al máximo de repeticiones, pasá a una variante más difícil o hacé la bajada en 3 segundos.',
+  r:[{n:'Tirón',e:[['dominadas',5,5,8,120],['chin',3,6,10,90],['remo_inv',4,8,12,75],['elev_piernas',3,8,12,60]]},
+     {n:'Empuje',e:[['fondos_par',4,6,10,120],['flexiones',4,12,20,75],['pike',4,6,10,90],['flex_diamante',3,8,12,60]]},
+     {n:'Piernas',e:[['pistol',4,5,8,120],['estocada_c',3,12,15,60],['nordico',3,4,8,120],['gemelo_1p',3,12,15,45],['sent_salto',3,10,12,60]]},
+     {n:'Core y completo',e:[['burpees',4,10,12,60],['escaladores',3,20,30,45],['hollow',4,20,40,45],['plancha_lat',3,30,45,30],['superman',3,12,15,45]]}]},
+ {id:'postura',n:'Espalda sana y postura',dias:3,nivel:'Todos',equipo:'gimnasio',obj:['general'],cat:['salud'],
+  para:'Si pasás muchas horas sentado: fortalece espalda alta, glúteos y abdomen para mejorar la postura y prevenir dolores.',
+  como:'A, B y C con cargas moderadas y movimientos controlados. Si algún ejercicio te da dolor (no cansancio), cambialo con ⇄.',
+  r:[{n:'Postura A',e:[['remo_polea',3,10,12,75],['face_pull',3,12,15,60],['hip_thrust',3,10,12,75],['jalon',3,10,12,75],['plancha',3,30,45,45],['hiperext',3,12,15,60]]},
+     {n:'Postura B',e:[['remo_m',3,10,12,75],['pajaros',3,12,15,45],['sent_goblet',3,10,12,75],['press_hm',3,10,12,75],['dead_bug',3,10,12,45],['puente',3,15,20,45]]},
+     {n:'Postura C',e:[['remo_maq',3,10,12,75],['pajaros_polea',3,12,15,45],['rumano_m',3,10,12,75],['flexiones',3,8,12,60],['plancha_lat',3,30,45,30],['superman',3,12,15,45]]}]},
+
 ];
+// Categorías para los filtros
+const CAT_PROG={principiante:['musculo','salud'],fuerza5:['fuerza'],torso_pierna:['musculo','fuerza'],ppl:['musculo'],definicion:['definicion'],gluteos:['musculo'],fuerza_run:['running','fuerza'],casa:['casa']};
+PROGRAMAS.forEach(p=>p.cat=p.cat||CAT_PROG[p.id]||[]);
+const FILTROS_PROG=[['todos','Todos'],['musculo','Músculo'],['fuerza','Fuerza'],['definicion','Definición'],['casa','Casa o mancuernas'],['running','Para corredores'],['salud','Salud']];
+const EQ_PROG={gimnasio:'Gimnasio',mancuernas:'Mancuernas',casa:'En casa'};
 // Puntaje de cuánto encaja cada programa con el perfil; se recomiendan los 2 mejores
 function progPuntaje(pr){
   const p=S.perfil;if(!p)return 0;
-  if(pr.equipo!==(p.equipo==='casa'?'casa':'gimnasio'))return 0;
-  let x=0;
+  const okEq={gimnasio:['gimnasio','mancuernas','casa'],mancuernas:['mancuernas','casa'],casa:['casa']}[p.equipo]||[];
+  if(!okEq.includes(pr.equipo))return 0;
+  let x0=pr.equipo===p.equipo?1:0;
+  let x=x0;
   if(pr.obj.includes(p.objetivo))x+=2;
   const dd=Math.abs(pr.dias-p.dias);x+=dd===0?2:dd===1?1:0;
   if(pr.fase&&S.nut?.fase===pr.fase)x+=3;
@@ -1925,11 +2109,14 @@ function progRecomendado(pr){
 function vProgramas(){
   const ab=S.progAbierto;
   let h=`<div class="wrap"><button class="link volver" data-act="prog-volver">‹ Volver a Plan</button><header class="top"><p class="eyebrow">Plan</p><h1>Rutinas armadas</h1><p class="muted">Programas completos, listos para usar. Al elegir uno reemplaza tus rutinas; tu historial no se toca.</p></header>`;
-  const lista=[...PROGRAMAS].sort((a,b)=>progPuntaje(b)-progPuntaje(a));
+  const fl=S.progFiltro||'todos';
+  h+=`<div class="chips filtros-prog">${FILTROS_PROG.map(([k,t])=>`<button class="chip-f${k===fl?' on':''}" data-act="prog-filtro" data-f="${k}">${t}</button>`).join('')}</div>`;
+  const lista=[...PROGRAMAS].filter(p=>fl==='todos'||p.cat.includes(fl)).sort((a,b)=>progPuntaje(b)-progPuntaje(a));
+  h+=`<p class="muted sm">${lista.length} ${lista.length===1?'programa':'programas'}</p>`;
   h+=lista.map(pr=>{const rec=progRecomendado(pr),act=S.perfil?.programa===pr.id;
     return`<section class="card prog${ab===pr.id?' abierto':''}">
       <button class="prog-h" data-act="prog-abrir" data-id="${pr.id}" aria-expanded="${ab===pr.id}">
-        <span class="prog-t"><b>${esc(pr.n)}</b><small>${pr.dias} días por semana · ${esc(pr.nivel)} · ${pr.equipo==='casa'?'En casa':'Gimnasio'}</small></span>
+        <span class="prog-t"><b>${esc(pr.n)}</b><small>${pr.dias} días por semana · ${esc(pr.nivel)} · ${EQ_PROG[pr.equipo]}</small></span>
         ${act?'<span class="pr-tag">En uso</span>':rec?'<span class="rec-tag">Para vos</span>':''}</button>
       <p class="sm">${esc(pr.para)}</p>
       ${ab===pr.id?`<p class="sm muted"><b>Cómo se hace:</b> ${esc(pr.como)}</p>
@@ -2154,12 +2341,13 @@ function render(){
   if(S.cargando)app.innerHTML=`<div class="wrap"><header class="top">${LOGO}<h1>Hoy</h1></header><p class="muted">Cargando tus entrenamientos…</p></div>`;
   else if(S.error)app.innerHTML=`<div class="wrap"><header class="top">${LOGO}<h1>Hoy</h1></header><section class="card"><p>No pude traer tus datos. Revisá la conexión.</p><button class="btn primary" data-act="reintentar">Reintentar</button></section></div>`;
   else if(S.resumen)app.innerHTML=vSesion(S.resumen.ses,true);
+  else if(S.activa)app.innerHTML=vActiva();
   else if(S.tab==='progreso'&&S.verSes&&S.sesiones.some(s=>s.id===S.verSes))app.innerHTML=vSesion(S.sesiones.find(s=>s.id===S.verSes),false);
   else if(S.tab==='comida'&&S.verDia)app.innerHTML=vResumenDia();
   else if(S.verRun)app.innerHTML=vRunning();
   else if(S.verDiaRes)app.innerHTML=vDiario();
   else if(S.tab==='plan'&&S.verProg)app.innerHTML=vProgramas();
-  else if(S.activa)app.innerHTML=vActiva();
+  else if(S.tab==='plan'&&S.verApr)app.innerHTML=vAprender();
   else app.innerHTML=({hoy:vHoy,plan:vPlan,comida:vComida,progreso:vProgreso}[S.tab]||vHoy)();
   $('#tabs').hidden=!!(S.activa||S.resumen);
   document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===S.tab?'page':'false'));
@@ -2223,17 +2411,20 @@ function pickList(){
 let wake=null;
 async function pedirWake(){try{wake=await navigator.wakeLock?.request('screen')}catch{}}
 function liberarWake(){try{wake?.release()}catch{}wake=null}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.activa)pedirWake()});
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='hidden'){if(S.rest)S.rest.oculto=true;return}
+  if(S.activa)pedirWake();
+  if(S.rest&&S.rest.oculto&&!S.rest.sono&&Date.now()>=S.rest.fin){S.rest.audio=false;toast('Terminó el descanso: ¡a la próxima serie!')}
+  if(S.rest)S.rest.oculto=false;
+});
 let actx;
 function beep(){
   try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=880;g.gain.setValueAtTime(.18,actx.currentTime);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+.5);o.connect(g).connect(actx.destination);o.start();o.stop(actx.currentTime+.5)}catch{}
   try{navigator.vibrate?.([200,100,200])}catch{}
 }
 // ---- Campana de box al terminar el descanso ----
-// Se arma un audio "silencio + campana" del largo del descanso: el celular lo sigue
-// reproduciendo aunque la app quede en segundo plano o con la pantalla bloqueada.
 const SR=11025;
-let campanaPCM=null,audioDesc=null,audioURL=null;
+let campanaPCM=null;
 function pcmCampana(){
   if(campanaPCM)return campanaPCM;
   const n=Math.round(2.8*SR),out=new Float32Array(n),f0=830,golpes=[0,0.4,0.8];
@@ -2255,21 +2446,23 @@ function wavCampana(seg){
   for(let i=0;i<b.length;i++)v.setInt16(44+(nS+i)*2,Math.round(b[i]*32767),true);
   return new Blob([buf],{type:'audio/wav'});
 }
-function sonarEn(seg){
-  const r=S.rest;
-  try{
-    if(!audioDesc){audioDesc=new Audio();audioDesc.preload='auto'}
-    if(audioURL)URL.revokeObjectURL(audioURL);
-    audioURL=URL.createObjectURL(wavCampana(Math.max(0,seg)));
-    audioDesc.src=audioURL;
-    if(r)r.audio=true;
-    const p=audioDesc.play();if(p&&p.catch)p.catch(()=>{if(r)r.audio=false});
-    if('mediaSession' in navigator&&typeof MediaMetadata!=='undefined')navigator.mediaSession.metadata=new MediaMetadata({title:'Descanso',artist:'IRON NOTEBOOK'});
-  }catch{if(r)r.audio=false}
+// La campana suena por encima de la música (no la pausa). Se programa en el reloj de audio
+// del celular para que suene justo al terminar el descanso mientras la app está abierta.
+let campSrc=null;
+function prepAudio(){
+  try{if(navigator.audioSession)navigator.audioSession.type='ambient'}catch{}
+  try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume()}catch{}
 }
-function callarCampana(){try{audioDesc&&audioDesc.pause()}catch{}}
-function campanaYa(){ // respaldo si el audio no pudo arrancar
-  try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();const b=pcmCampana(),buf=actx.createBuffer(1,b.length,SR);buf.copyToChannel(b,0);const src=actx.createBufferSource();src.buffer=buf;src.connect(actx.destination);src.start()}catch{}
+function bufCampana(){const b=pcmCampana(),buf=actx.createBuffer(1,b.length,SR);buf.copyToChannel(b,0);return buf}
+function sonarEn(seg){
+  callarCampana();prepAudio();const r=S.rest;
+  try{const src=actx.createBufferSource();src.buffer=bufCampana();src.connect(actx.destination);src.start(actx.currentTime+Math.max(0,seg));campSrc=src;if(r)r.audio=true}
+  catch{if(r)r.audio=false}
+}
+function callarCampana(){try{campSrc&&campSrc.stop()}catch{}campSrc=null}
+function campanaYa(){
+  prepAudio();
+  try{const src=actx.createBufferSource();src.buffer=bufCampana();src.connect(actx.destination);src.start()}catch{}
 }
 function empezarDescanso(seg){S.rest={fin:Date.now()+seg*1000,total:seg};sonarEn(seg)}
 function tick(){
@@ -2287,7 +2480,7 @@ setInterval(tick,500);
 // ---------- Eventos ----------
 document.addEventListener('click',ev=>{
   const tb=ev.target.closest('[data-tab]');
-  if(tb){S.tab=tb.dataset.tab;S.confirm=null;S.regen=false;S.verSes=null;S.verDia=false;S.verRun=false;S.runForm=false;S.verDiaRes=null;S.verProg=false;S.progAbierto=null;ls.set(LS_TAB,S.tab);
+  if(tb){S.tab=tb.dataset.tab;S.confirm=null;S.regen=false;S.verSes=null;S.verDia=false;S.verRun=false;S.runForm=false;S.verDiaRes=null;S.verProg=false;S.progAbierto=null;S.verApr=false;ls.set(LS_TAB,S.tab);
     if(S.tab==='comida'){if(!S.com.dia||S.com.cargado!==S.com.dia){S.com.dia=S.com.dia||diaKey();cargarDia()}if(!S.hist)cargarHist()}
     if(S.tab==='progreso'&&!S.hist)cargarHist();
     render();window.scrollTo(0,0);return}
@@ -2331,6 +2524,11 @@ document.addEventListener('click',ev=>{
     case 'diario-ver':S.verDiaRes=d.dia||diaKey();S.verRun=false;if(!S.hist)cargarHist();render();window.scrollTo(0,0);break;
     case 'prog-ver':S.verProg=true;S.confirm=null;render();window.scrollTo(0,0);break;
     case 'prog-volver':S.verProg=false;S.progAbierto=null;S.confirm=null;render();window.scrollTo(0,0);break;
+    case 'apr-ver':S.verApr=true;render();window.scrollTo(0,0);break;
+    case 'apr-volver':S.verApr=false;render();window.scrollTo(0,0);break;
+    case 'apr-cat':S.aprFiltro=d.c;S.aprAbierto=null;render();break;
+    case 'apr-abrir':S.aprAbierto=S.aprAbierto===+d.i?null:+d.i;render();break;
+    case 'prog-filtro':S.progFiltro=d.f;S.progAbierto=null;S.confirm=null;render();break;
     case 'prog-abrir':S.progAbierto=S.progAbierto===d.id?null:d.id;S.confirm=null;render();break;
     case 'diario-volver':S.verDiaRes=null;render();window.scrollTo(0,0);break;
     case 'diario-mover':{const nd=moverDia(S.verDiaRes,+d.n);if(nd<=diaKey()){S.verDiaRes=nd;render()}break}
