@@ -397,6 +397,19 @@ body.entrenando::before{background:var(--k,var(--surface))}
 .dia-f:last-child{border-bottom:0}
 .dia-f>span:nth-child(2){display:flex;flex-direction:column;flex:1;min-width:0}
 .dia-f .pts{width:40px;height:40px;font-size:16px}
+/* Programas armados */
+.prog{gap:10px}
+.prog-h{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;background:none;border:0;padding:0;text-align:left;color:var(--ink)}
+.prog-t{display:flex;flex-direction:column;gap:2px}
+.prog-t b{font-family:var(--display);font-size:22px;text-transform:uppercase;line-height:1.05}
+.prog-t small{color:var(--muted);font-size:12px}
+.rec-tag{flex:none;background:var(--accent);color:var(--accent-ink);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;padding:3px 8px;border-radius:999px}
+.prog-r{display:flex;flex-direction:column;gap:4px;padding-top:6px;border-top:1px solid var(--line)}
+.prog-e{display:flex;justify-content:space-between;gap:10px;font-size:14px}
+.prog-e span:last-child{color:var(--muted);white-space:nowrap}
+.prog .btn{align-self:flex-start}
+.prog-cta{flex-direction:row;align-items:center;gap:12px}
+.prog-cta>div{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
 /* Avisos, atajos de comida, series por músculo, medidas */
 .aviso-copia{display:flex;flex-direction:column;gap:10px;border-radius:16px;padding:14px 16px;background:color-mix(in srgb,var(--mid) 20%,var(--surface));border:1px solid color-mix(in srgb,var(--mid) 45%,var(--line));font-size:14px}
 .aviso-copia .btn{align-self:flex-start}
@@ -1059,6 +1072,7 @@ function vPlan(){
   h+=`<section class="sec"><div class="sec-h"><h3>Tu objetivo</h3><button class="link" data-act="toggle-regen">${S.regen?'Cerrar':'Cambiar y regenerar'}</button></div>
     <p class="perfil-line">${OBJ[p.objetivo]} · ${p.dias} días · ${EQT[p.equipo]} · ${NIV[p.nivel]}</p>
     ${S.regen?`<div class="card">${formPerfil(S.borrador||p,'Regenerar plan')}</div>`:''}</section>`;
+  h+=`<section class="card prog-cta"><div><b>Rutinas armadas</b><small class="muted">Programas completos por objetivo: fuerza, músculo, definición, glúteos, corredores o en casa.${S.perfil?.programa&&PROGRAMAS.find(x=>x.id===S.perfil.programa)?` Ahora usás: ${esc(PROGRAMAS.find(x=>x.id===S.perfil.programa).n)}.`:''}</small></div><button class="btn primary sm" data-act="prog-ver">Ver programas</button></section>`;
   h+=discosHtml();
   h+=`<section class="sec"><h3>Colores de la app</h3><div class="pals">${PALETAS.map(([id,nom,cols])=>`<button class="pal${paleta()===id?' on':''}" data-act="paleta" data-id="${id}" aria-pressed="${paleta()===id}"><span class="pal-sw" aria-hidden="true">${cols.map(c=>`<i style="background:${c}"></i>`).join('')}</span><span>${nom}</span></button>`).join('')}</div></section>`;
   h+=S.rutinas.map((r,ri)=>`<section class="card rut k${ri%6}">
@@ -1842,6 +1856,96 @@ function discosHtml(){
     <div class="seg">${[20,15,10].map(b=>`<label><input type="radio" name="barra" id="barra-${b}" value="${b}"${c.barra===b?' checked':''}><span>Barra de ${b} kg</span></label>`).join('')}</div>
     <div class="seg">${DISCOS.map(p=>`<label><input type="checkbox" class="disco-chk" id="disco-${String(p).replace('.','-')}" value="${p}"${c.discos.includes(p)?' checked':''}><span>${fmt(p)} kg</span></label>`).join('')}</div></section>`;
 }
+// ---------- Programas armados ----------
+// Cada ejercicio: [id, series, reps mín, reps máx, descanso en segundos]
+const PROGRAMAS=[
+ {id:'principiante',n:'Principiante en máquinas',dias:3,nivel:'Principiante',equipo:'gimnasio',obj:['general','musculo'],
+  para:'Si recién arrancás o volvés después de mucho tiempo. Máquinas fáciles de aprender y seguras.',
+  como:'Cuerpo completo 3 días no seguidos (ej. lunes, miércoles y viernes). Cuando llegues al máximo de repeticiones en todas las series, subí el peso.',
+  r:[{n:'Día A',e:[['prensa',3,10,12,90],['press_maq',3,10,12,90],['jalon',3,10,12,90],['press_h_maq',2,10,12,75],['curl_fem',2,10,12,75],['plancha',3,30,45,45]]},
+     {n:'Día B',e:[['prensa',3,10,12,90],['pec_deck',3,10,12,75],['remo_maq',3,10,12,90],['lat_maq',2,12,15,60],['extension',2,12,15,60],['crunch_maq',3,12,15,45]]}]},
+ {id:'fuerza5',n:'Fuerza 5×5',dias:3,nivel:'Principiante e intermedio',equipo:'gimnasio',obj:['fuerza'],
+  para:'Para ganar fuerza en los ejercicios básicos con barra. Pocos ejercicios, cargas pesadas.',
+  como:'Alternás A y B, 3 días no seguidos. Si completás las 5 series de 5, la próxima subís 2,5 kg. Si fallás 3 veces seguidas, bajá 10 % y volvé a subir.',
+  r:[{n:'Fuerza A',e:[['sentadilla',5,5,5,180],['banca',5,5,5,180],['remo_barra',5,5,5,150],['plancha',3,30,60,60]]},
+     {n:'Fuerza B',e:[['sentadilla',5,5,5,180],['militar',5,5,5,180],['pesomuerto',1,5,5,240],['dominadas',3,5,8,120]]}]},
+ {id:'torso_pierna',n:'Torso / Pierna',dias:4,nivel:'Intermedio',equipo:'gimnasio',obj:['musculo','fuerza'],
+  para:'El clásico para ganar músculo entrenando cada grupo 2 veces por semana. Mezcla fuerza y volumen.',
+  como:'Torso A, Pierna A, descanso, Torso B, Pierna B. Los básicos en rangos bajos (6–8) y los accesorios en rangos altos.',
+  r:[{n:'Torso A',e:[['banca',4,6,8,150],['remo_barra',4,6,8,150],['press_hm',3,8,12,90],['jalon',3,10,12,90],['curl_m',3,10,12,60],['triceps_soga',3,10,12,60]]},
+     {n:'Pierna A',e:[['sentadilla',4,6,8,180],['rumano',3,8,10,120],['prensa',3,10,12,90],['curl_fem',3,10,12,75],['gemelo_maq',4,12,15,60],['crunch_polea',3,12,15,45]]},
+     {n:'Torso B',e:[['inclinado',4,8,10,120],['remo_polea',4,8,12,90],['arnold',3,10,12,90],['dominadas',3,6,10,120],['martillo',3,10,12,60],['frances',3,10,12,60]]},
+     {n:'Pierna B',e:[['pesomuerto',3,5,5,180],['sent_bulg',3,8,10,90],['hip_thrust',3,8,12,90],['extension',3,12,15,60],['gemelo_sent',4,12,15,60],['plancha',3,30,60,45]]}]},
+ {id:'ppl',n:'Empuje / Tirón / Piernas',dias:6,nivel:'Intermedio y avanzado',equipo:'gimnasio',obj:['musculo'],
+  para:'Para ganar músculo con mucho volumen. Ideal si podés ir 6 días (o 3 días, haciendo el ciclo una vez).',
+  como:'Empuje, Tirón, Piernas y repetís. Con 3 días por semana hacés cada uno una vez.',
+  r:[{n:'Empuje',e:[['banca',4,6,10,150],['militar',3,6,10,120],['inclinado',3,8,12,90],['vuelos',4,12,15,60],['triceps_soga',3,10,12,60],['triceps_cabeza',3,10,12,60]]},
+     {n:'Tirón',e:[['dominadas',4,6,10,120],['remo_barra',3,8,10,120],['remo_polea',3,10,12,90],['face_pull',3,12,15,60],['curl_barra',3,8,12,60],['martillo',3,10,12,60]]},
+     {n:'Piernas',e:[['sentadilla',4,6,10,180],['rumano',3,8,10,120],['prensa',3,10,12,90],['curl_fem',3,10,12,75],['gemelo_maq',4,12,15,60],['elev_piernas',3,10,15,60]]}]},
+ {id:'definicion',n:'Definición en circuito',dias:3,nivel:'Todos',equipo:'gimnasio',obj:['general','musculo'],fase:'definicion',
+  para:'Para la etapa de definición: mantener el músculo y gastar más calorías con descansos cortos.',
+  como:'Cuerpo completo 3 días. Descansos cortos (45–60 s). Mantené los pesos lo más altos que puedas: en definición el objetivo es no perder fuerza. Sumá 2 salidas de running o caminatas largas.',
+  r:[{n:'Circuito A',e:[['sent_goblet',3,12,15,60],['banca_m',3,10,12,60],['remo_m',3,10,12,60],['press_hm',3,10,12,60],['rumano_m',3,10,12,60],['plancha',3,30,60,45]]},
+     {n:'Circuito B',e:[['estocada',3,10,12,60],['flexiones',3,10,15,45],['jalon',3,10,12,60],['vuelos',3,12,15,45],['hip_thrust_m',3,10,15,60],['burpees',3,10,12,60]]},
+     {n:'Circuito C',e:[['prensa',3,12,15,60],['inclinado',3,10,12,60],['remo_polea',3,10,12,60],['face_pull',3,12,15,45],['curl_fem',3,12,15,45],['russian',3,15,20,45]]}]},
+ {id:'gluteos',n:'Glúteos y piernas',dias:4,nivel:'Intermedio',equipo:'gimnasio',obj:['musculo','general'],
+  para:'Prioriza glúteos y piernas (2 días) sin descuidar el torso (2 días).',
+  como:'Pierna A, Torso A, descanso, Pierna B, Torso B. En hip thrust apretá 1 segundo arriba en cada repetición.',
+  r:[{n:'Glúteos A',e:[['hip_thrust',4,8,12,120],['sent_bulg',3,10,12,90],['rumano',3,8,10,120],['abductora',3,15,20,60],['patada_polea',3,12,15,60]]},
+     {n:'Torso A',e:[['banca_m',3,10,12,90],['jalon',3,10,12,90],['press_hm',3,10,12,75],['remo_polea',3,10,12,75],['plancha',3,30,60,45]]},
+     {n:'Glúteos B',e:[['sentadilla',4,8,10,150],['hip_maq',3,10,12,90],['curl_fem',3,10,12,75],['step_up',3,10,12,75],['abductora',3,15,20,60],['gemelo_maq',3,12,15,60]]},
+     {n:'Torso B',e:[['inclinado',3,10,12,90],['remo_m',3,10,12,75],['vuelos',3,12,15,60],['face_pull',3,12,15,60],['curl_m',3,10,12,60],['triceps_soga',3,10,12,60]]}]},
+ {id:'fuerza_run',n:'Fuerza para corredores',dias:2,nivel:'Todos',equipo:'gimnasio',obj:['general','fuerza'],run:true,
+  para:'Si corrés: 2 días de gimnasio que te hacen más fuerte y te protegen de lesiones, sin cansarte las piernas para correr.',
+  como:'2 días de gimnasio no pegados a tu salida más larga o a los intervalos. Sumá tus salidas de running (pantalla Running).',
+  r:[{n:'Fuerza A',e:[['sentadilla',3,5,8,150],['rumano',3,8,10,120],['banca',3,6,10,120],['remo_barra',3,8,10,90],['gemelo_1p',3,12,15,45],['plancha',3,30,60,45]]},
+     {n:'Fuerza B',e:[['pesomuerto',3,5,5,180],['sent_bulg',3,8,10,90],['press_hm',3,8,12,90],['dominadas',3,6,10,120],['nordico',3,5,8,90],['plancha_lat',3,30,45,45]]}]},
+ {id:'casa',n:'En casa sin equipo',dias:3,nivel:'Todos',equipo:'casa',obj:['general','musculo'],
+  para:'Para entrenar en casa o de viaje, solo con tu peso (y una barra de dominadas si tenés).',
+  como:'3 días no seguidos. Cuando una serie te salga fácil en el máximo de repeticiones, hacela más lenta (3 segundos para bajar) o pasá a una variante más difícil.',
+  r:[{n:'Casa A',e:[['sent_aire',4,15,20,60],['flexiones',4,10,15,60],['remo_inv',4,8,12,60],['estocada_c',3,10,12,60],['pike',3,8,12,60],['plancha',3,30,60,45]]},
+     {n:'Casa B',e:[['puente',4,15,20,45],['flex_diamante',3,8,12,60],['dominadas',3,4,8,120],['sent_salto',3,10,12,60],['fondos',3,10,15,60],['hollow',3,20,40,45]]}]},
+];
+// Puntaje de cuánto encaja cada programa con el perfil; se recomiendan los 2 mejores
+function progPuntaje(pr){
+  const p=S.perfil;if(!p)return 0;
+  if(pr.equipo!==(p.equipo==='casa'?'casa':'gimnasio'))return 0;
+  let x=0;
+  if(pr.obj.includes(p.objetivo))x+=2;
+  const dd=Math.abs(pr.dias-p.dias);x+=dd===0?2:dd===1?1:0;
+  if(pr.fase&&S.nut?.fase===pr.fase)x+=3;
+  if(pr.run&&S.runPlan)x+=2;
+  if(p.nivel==='principiante')x+=/rincipiante|Todos/.test(pr.nivel)?1:-2;
+  return x;
+}
+function progRecomendado(pr){
+  const top=[...PROGRAMAS].map(q=>[q.id,progPuntaje(q)]).filter(q=>q[1]>=3).sort((a,b)=>b[1]-a[1]).slice(0,2).map(q=>q[0]);
+  return top.includes(pr.id);
+}
+function vProgramas(){
+  const ab=S.progAbierto;
+  let h=`<div class="wrap"><button class="link volver" data-act="prog-volver">‹ Volver a Plan</button><header class="top"><p class="eyebrow">Plan</p><h1>Rutinas armadas</h1><p class="muted">Programas completos, listos para usar. Al elegir uno reemplaza tus rutinas; tu historial no se toca.</p></header>`;
+  const lista=[...PROGRAMAS].sort((a,b)=>progPuntaje(b)-progPuntaje(a));
+  h+=lista.map(pr=>{const rec=progRecomendado(pr),act=S.perfil?.programa===pr.id;
+    return`<section class="card prog${ab===pr.id?' abierto':''}">
+      <button class="prog-h" data-act="prog-abrir" data-id="${pr.id}" aria-expanded="${ab===pr.id}">
+        <span class="prog-t"><b>${esc(pr.n)}</b><small>${pr.dias} días por semana · ${esc(pr.nivel)} · ${pr.equipo==='casa'?'En casa':'Gimnasio'}</small></span>
+        ${act?'<span class="pr-tag">En uso</span>':rec?'<span class="rec-tag">Para vos</span>':''}</button>
+      <p class="sm">${esc(pr.para)}</p>
+      ${ab===pr.id?`<p class="sm muted"><b>Cómo se hace:</b> ${esc(pr.como)}</p>
+        ${pr.r.map(r=>`<div class="prog-r"><p class="memo-l">${esc(r.n)}</p>${r.e.map(([id,s,mn,mx,rs])=>`<div class="prog-e"><span>${esc(EX[id]?.n||id)}</span><span class="num">${s} × ${mn===mx?mn:mn+'–'+mx}${EX[id]?.seg?' s':''} · ${mmss(rs)}</span></div>`).join('')}</div>`).join('')}
+        ${S.confirm==='prog-'+pr.id?`<p class="warn">Esto reemplaza tus ${S.rutinas.length} rutinas actuales por las ${pr.r.length} de este programa. Tu historial de entrenamientos no se toca.</p><div class="row"><button class="btn primary" data-act="si" data-k="prog-${pr.id}">Sí, usar este programa</button><button class="btn ghost" data-act="cancel">Cancelar</button></div>`
+          :`<button class="btn primary" data-act="${S.rutinas.length?'pedir':'si'}" data-k="prog-${pr.id}">Usar este programa</button>`}`
+      :`<button class="link" data-act="prog-abrir" data-id="${pr.id}">Ver rutinas y ejercicios</button>`}
+    </section>`}).join('');
+  return h+'</div>';
+}
+function usarPrograma(id){
+  const pr=PROGRAMAS.find(x=>x.id===id);if(!pr)return;
+  S.rutinas=pr.r.map(r=>({id:uid(),nombre:r.n,ej:r.e.filter(([eid])=>EX[eid]).map(([eid,s,min,max,rest])=>({id:eid,s,min,max,rest}))}));
+  if(S.perfil){S.perfil.programa=pr.id;store.perfil()}
+  store.rutinas();S.elegida=null;S.verProg=false;S.progAbierto=null;render();window.scrollTo(0,0);toast(`Programa "${pr.n}" cargado: ${pr.r.length} rutinas`);
+}
 // ---------- Resumen de cada día: entrenamiento, running, comida y peso ----------
 function comidasDe(dia){
   if(S.com.cargado===dia)return S.com.lista;
@@ -2054,6 +2158,7 @@ function render(){
   else if(S.tab==='comida'&&S.verDia)app.innerHTML=vResumenDia();
   else if(S.verRun)app.innerHTML=vRunning();
   else if(S.verDiaRes)app.innerHTML=vDiario();
+  else if(S.tab==='plan'&&S.verProg)app.innerHTML=vProgramas();
   else if(S.activa)app.innerHTML=vActiva();
   else app.innerHTML=({hoy:vHoy,plan:vPlan,comida:vComida,progreso:vProgreso}[S.tab]||vHoy)();
   $('#tabs').hidden=!!(S.activa||S.resumen);
@@ -2182,7 +2287,7 @@ setInterval(tick,500);
 // ---------- Eventos ----------
 document.addEventListener('click',ev=>{
   const tb=ev.target.closest('[data-tab]');
-  if(tb){S.tab=tb.dataset.tab;S.confirm=null;S.regen=false;S.verSes=null;S.verDia=false;S.verRun=false;S.runForm=false;S.verDiaRes=null;ls.set(LS_TAB,S.tab);
+  if(tb){S.tab=tb.dataset.tab;S.confirm=null;S.regen=false;S.verSes=null;S.verDia=false;S.verRun=false;S.runForm=false;S.verDiaRes=null;S.verProg=false;S.progAbierto=null;ls.set(LS_TAB,S.tab);
     if(S.tab==='comida'){if(!S.com.dia||S.com.cargado!==S.com.dia){S.com.dia=S.com.dia||diaKey();cargarDia()}if(!S.hist)cargarHist()}
     if(S.tab==='progreso'&&!S.hist)cargarHist();
     render();window.scrollTo(0,0);return}
@@ -2224,6 +2329,9 @@ document.addEventListener('click',ev=>{
     case 'sum-tab':S.sumTab=d.t;S.sel=null;render();if(d.t==='buscar')$('#al-q')?.focus();break;
     case 'run-form':S.runForm=!S.runForm;render();if(S.runForm)document.querySelector('.run-form')?.scrollIntoView({block:'start'});break;
     case 'diario-ver':S.verDiaRes=d.dia||diaKey();S.verRun=false;if(!S.hist)cargarHist();render();window.scrollTo(0,0);break;
+    case 'prog-ver':S.verProg=true;S.confirm=null;render();window.scrollTo(0,0);break;
+    case 'prog-volver':S.verProg=false;S.progAbierto=null;S.confirm=null;render();window.scrollTo(0,0);break;
+    case 'prog-abrir':S.progAbierto=S.progAbierto===d.id?null:d.id;S.confirm=null;render();break;
     case 'diario-volver':S.verDiaRes=null;render();window.scrollTo(0,0);break;
     case 'diario-mover':{const nd=moverDia(S.verDiaRes,+d.n);if(nd<=diaKey()){S.verDiaRes=nd;render()}break}
     case 'diario-copiar':copiar(textoDiario(S.verDiaRes));break;
@@ -2297,6 +2405,7 @@ document.addEventListener('click',ev=>{
       const k=d.k;S.confirm=null;
       if(k==='descartar'){S.activa=null;S.rest=null;callarCampana();ls.del(LS_ACT);liberarWake();toast('Entrenamiento descartado')}
       else if(k.startsWith('rut-')){S.rutinas=S.rutinas.filter(r=>r.id!==k.slice(4));if(S.elegida===k.slice(4))S.elegida=null;store.rutinas()}
+      else if(k.startsWith('prog-')){usarPrograma(k.slice(5));break}
       else if(k.startsWith('run-')){S.carreras=S.carreras.filter(c=>c.id!==k.slice(4));store.nutri();toast('Carrera borrada')}
       else if(k.startsWith('com-')){const id=k.slice(4);S.com.lista=S.com.lista.filter(c=>c.id!==id);store.delComida(id);if(S.hist)S.hist[S.com.dia]=sumar(S.com.lista).kcal;toast('Comida borrada')}
       else if(k.startsWith('ses-')){const id=k.slice(4);S.sesiones=S.sesiones.filter(s=>s.id!==id);store.delSesion(id);S.abierta=null;S.verSes=null;toast('Entrenamiento borrado')}
