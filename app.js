@@ -322,10 +322,18 @@ function nuevoEj(e){
       ...obj.map((o,j)=>({t:'E',kg:o&&o.kg?String(o.kg):'',reps:'',ok:false,prev:prevE[j]?fmtSet(prevE[j],ex):'',objR:o?o.reps:null,sube:!!o?.sube}))]};
 }
 function empezar(id){
+  if(S.activa){volverEntreno();return} // ya hay uno en curso: se retoma, no se pisa
   const r=S.rutinas.find(x=>x.id===id);if(!r)return;
   S.activa={rutinaId:r.id,nombre:r.nombre,inicio:Date.now(),ej:r.ej.filter(e=>EX[e.id]).map(nuevoEj)};
+  S.minimizado=false;marcarHistoria();
   guardarActiva();pedirWake();render();window.scrollTo(0,0);
 }
+// Salir del entrenamiento sin terminarlo y volver a él
+function marcarHistoria(){if(S.hpush)return;try{history.pushState({entreno:1},'');S.hpush=true}catch{}}
+function minimizarEntreno(){S.minimizado=true;S.verSes=null;S.verDia=false;S.verRun=false;S.verDiaRes=null;S.verProg=false;S.verApr=false;render();window.scrollTo(0,0)}
+function volverEntreno(){S.minimizado=false;S.verSes=null;S.verDia=false;S.verRun=false;S.verDiaRes=null;S.verProg=false;S.verApr=false;marcarHistoria();render();window.scrollTo(0,0)}
+// Botón "atrás" del celular: si estás en el entrenamiento, sale de la pantalla sin terminarlo
+window.addEventListener('popstate',()=>{S.hpush=false;if(S.activa&&!S.minimizado)minimizarEntreno()});
 function guardarActiva(){ls.set(LS_ACT,S.activa)}
 function mejorE1(id){let b=0;for(const s of S.sesiones)for(const e of s.ej)if(e.id===id)for(const x of e.sets)if(tipo(x)==='E')b=Math.max(b,e1(x.kg||0,x.reps));return b}
 function terminar(){
@@ -402,7 +410,7 @@ function vHoy(){
   if(r){
     h+=`<section class="next k${kIdx(r.id)}"><div class="deco" aria-hidden="true"></div><p class="eyebrow">Te toca</p><h2>${esc(r.nombre)}</h2><p class="meta">${r.ej.length} ejercicios · ≈ ${duracion(r)} min</p>
       <ol class="next-list">${r.ej.map(e=>`<li><span>${esc(EX[e.id]?.n||e.id)}</span><span class="num">${e.s} × ${e.min}–${e.max}${EX[e.id]?.seg?' s':''}</span></li>`).join('')}</ol>
-      <button class="btn big light" data-act="empezar" data-id="${r.id}">Empezar entrenamiento</button>
+      <button class="btn big light" data-act="empezar" data-id="${r.id}">${S.activa?'Volver al entrenamiento en curso':'Empezar entrenamiento'}</button>
       ${S.rutinas.length>1?`<div class="chips" aria-label="Elegir otra rutina">${S.rutinas.map(x=>`<button class="chip${x.id===r.id?' on':''}" data-act="elegir" data-id="${x.id}">${esc(x.nombre)}</button>`).join('')}</div>`:''}</section>`;
   }else{
     h+=`<section class="card"><p>No tenés rutinas cargadas.</p><button class="btn primary" data-tab="plan">Ir a Plan</button></section>`;
@@ -514,7 +522,7 @@ function vPlan(){
 
 function vActiva(){
   const a=S.activa;
-  return`<header class="wo-h"><div><p class="eyebrow">Entrenando</p><h2>${esc(a.nombre)}</h2></div><div class="wo-r"><div class="crono"><span id="elapsed" class="num">0:00</span><span class="crono-l num">${a.ej.reduce((x,e)=>x+e.sets.filter(s=>s.ok).length,0)}/${a.ej.reduce((x,e)=>x+e.sets.length,0)} series</span></div><button class="btn primary sm" data-act="terminar">Terminar</button></div></header>
+  return`<header class="wo-h"><button class="wo-min" data-act="wo-min" aria-label="Salir sin terminar el entrenamiento">‹</button><div class="wo-tit"><p class="eyebrow">Entrenando</p><h2>${esc(a.nombre)}</h2></div><div class="wo-r"><div class="crono"><span id="elapsed" class="num">0:00</span><span class="crono-l num">${a.ej.reduce((x,e)=>x+e.sets.filter(s=>s.ok).length,0)}/${a.ej.reduce((x,e)=>x+e.sets.length,0)} series</span></div><button class="btn primary sm" data-act="terminar">Terminar</button></div></header>
   <div class="wo-campana"><span>Al marcar ✓ arranca el descanso y al terminar suena una campana, sin cortar tu música. Dejá la app abierta: la pantalla no se apaga mientras entrenás.</span><button class="btn ghost sm" data-act="probar-campana">Probar sonido</button></div>
   <div class="wrap">${a.ej.map(vEjAct).join('')}
     <button class="btn ghost full" data-act="pick-act">+ Agregar ejercicio</button>
@@ -1800,13 +1808,14 @@ function vResumenDia(){
 }
 function render(){
   const app=$('#app');
-  document.body.classList.toggle('entrenando',!!S.activa);
+  document.body.classList.toggle('entrenando',!!S.activa&&!S.minimizado);
+  document.body.classList.toggle('con-mini',!!S.activa&&!!S.minimizado);
   document.body.classList.remove(...KS);
   if(S.activa)document.body.classList.add('k'+kIdx(S.activa.rutinaId));
   if(S.cargando)app.innerHTML=`<div class="wrap"><header class="top">${LOGO}<h1>Hoy</h1></header><p class="muted">Cargando tus entrenamientos…</p></div>`;
   else if(S.error)app.innerHTML=`<div class="wrap"><header class="top">${LOGO}<h1>Hoy</h1></header><section class="card"><p>No pude traer tus datos. Revisá la conexión.</p><button class="btn primary" data-act="reintentar">Reintentar</button></section></div>`;
   else if(S.resumen)app.innerHTML=vSesion(S.resumen.ses,true);
-  else if(S.activa)app.innerHTML=vActiva();
+  else if(S.activa&&!S.minimizado)app.innerHTML=vActiva();
   else if(S.tab==='progreso'&&S.verSes&&S.sesiones.some(s=>s.id===S.verSes))app.innerHTML=vSesion(S.sesiones.find(s=>s.id===S.verSes),false);
   else if(S.tab==='comida'&&S.verDia)app.innerHTML=vResumenDia();
   else if(S.verRun)app.innerHTML=vRunning();
@@ -1814,7 +1823,7 @@ function render(){
   else if(S.tab==='plan'&&S.verProg)app.innerHTML=vProgramas();
   else if(S.tab==='plan'&&S.verApr)app.innerHTML=vAprender();
   else app.innerHTML=({hoy:vHoy,plan:vPlan,comida:vComida,progreso:vProgreso}[S.tab]||vHoy)();
-  $('#tabs').hidden=!!(S.activa||S.resumen);
+  $('#tabs').hidden=!!((S.activa&&!S.minimizado)||S.resumen);
   document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===S.tab?'page':'false'));
   if(S.pick)abrirPick();else cerrarPick();
   alList();
@@ -1939,6 +1948,14 @@ function tick(){
     rb.hidden=false;$('#rest-t').textContent=left>0?mmss(left):'¡Vamos!';
     $('#rest-bar').style.width=Math.max(0,Math.min(100,left/S.rest.total*100))+'%';
   }else rb.hidden=true;
+  // Barra de "entrenamiento en curso" cuando saliste de la pantalla sin terminar
+  const mb=$('#wo-mini');
+  if(S.activa&&S.minimizado&&!S.resumen){
+    mb.hidden=false;rb.hidden=true;
+    $('#wo-mini-t').textContent=hms(Math.floor((Date.now()-S.activa.inicio)/1000));
+    const left=S.rest?Math.ceil((S.rest.fin-Date.now())/1000):null;
+    $('#wo-mini-r').textContent=left===null?S.activa.nombre:left>0?'Descanso '+mmss(left):'¡Terminó el descanso!';
+  }else mb.hidden=true;
 }
 setInterval(tick,500);
 
@@ -1964,6 +1981,8 @@ document.addEventListener('click',ev=>{
     case 'tipo':{const s=a.ej[+d.i].sets[+d.j];s.t={E:'C',C:'A',A:'E'}[tipo(s)];guardarActiva();render();break}
     case 'quitarset':a.ej[+d.i].sets.pop();guardarActiva();render();break;
     case 'quitar-ex':a.ej.splice(+d.i,1);guardarActiva();render();break;
+    case 'wo-min':minimizarEntreno();if(S.hpush){S.hpush=false;try{history.back()}catch{}}break;
+    case 'wo-volver':volverEntreno();break;
     case 'terminar':terminar();break;
     case 'rest-menos':if(S.rest){S.rest.fin-=15000;sonarEn((S.rest.fin-Date.now())/1000);tick()}break;
     case 'rest-mas':if(S.rest){S.rest.fin=Math.max(S.rest.fin,Date.now())+15000;S.rest.total+=15;S.rest.sono=false;sonarEn((S.rest.fin-Date.now())/1000);tick()}break;
@@ -2146,7 +2165,7 @@ async function cargar(){
 }
 render();
 S.com.dia=diaKey();S.plato.tipo=tipoPorHora();
-(async()=>{await store.init();await cargar();if(S.tab==='comida'){cargarDia();cargarHist()}else cargarHist();if(S.activa)pedirWake()})();
+(async()=>{await store.init();await cargar();if(S.tab==='comida'){cargarDia();cargarHist()}else cargarHist();if(S.activa){pedirWake();marcarHistoria()}})();
 
 // App instalable y sin internet
 if('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{});

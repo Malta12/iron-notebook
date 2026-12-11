@@ -1,5 +1,5 @@
 // IRON NOTEBOOK: funciona sin internet. Cambiar la versión fuerza a bajar la app nueva.
-const CACHE='iron-notebook-202612101432';
+const CACHE='iron-notebook-202612112158';
 const APP=['./','./index.html','./app.js','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png','./font-BarlowCondensed-600.woff2','./font-BarlowCondensed-700.woff2','./font-BarlowCondensed-700i.woff2','./font-BarlowCondensed-800.woff2','./font-BarlowCondensed-800i.woff2','./font-Inter.woff2'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(APP)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
